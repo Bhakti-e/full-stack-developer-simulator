@@ -1,0 +1,107 @@
+import {schemaStarter,backendStarter,frontStarter,requirements,assignedScore} from './scenario.js?v=sprint2';import {runAPI,score} from './qa.js';
+const $=id=>document.getElementById(id), key='avighna-full-stack-v2';const fields=['notes','prNotes','architecture','frontend','backend','database','deployment','frontendCode','backendCode','schemaCode'];let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{};let qa=saved.qa||[],uat=saved.uat||[],busy=false,active='inbox',history=Array.isArray(saved.history)?saved.history:[];const defaults={frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter};for(const f of fields){if(saved[f]!==undefined||defaults[f]!==undefined)$(f).value=saved[f]??defaults[f];$(f).addEventListener('input',()=>{if(['frontendCode','backendCode','schemaCode','frontend','backend','database','deployment'].includes(f)){qa=[];uat=[];render();}store();stack();})}
+function store(){try{localStorage.setItem(key,JSON.stringify({...Object.fromEntries(fields.map(f=>[f,$(f).value])),qa,uat,active,history}))}catch{}}
+const panels=['inbox','plan','build','qa','uat','report'];function go(p){if(busy)return;active=p;panels.forEach(x=>$(x).hidden=x!==p);document.querySelectorAll('[data-panel]').forEach(b=>b.classList.toggle('active',b.dataset.panel===p));$('status').textContent='Sprint 04 · '+({inbox:'Stand-up',plan:'My assignments',build:'Development',qa:'Quality assurance',uat:'Release review',report:'Sprint report'}[p]);stack();render();store();window.scrollTo(0,0)}
+document.querySelectorAll('[data-panel],[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.panel||b.dataset.go));document.querySelectorAll('[data-editor]').forEach(b=>b.onclick=()=>{['frontendCode','backendCode','schemaCode'].forEach(f=>$(f).hidden=f!==b.dataset.editor);document.querySelectorAll('[data-editor]').forEach(x=>x.classList.toggle('active',x===b))});
+document.querySelectorAll('[data-ticket]').forEach(b=>b.onclick=()=>{go('build');document.querySelector('[data-editor="'+b.dataset.ticket+'"]').click()});
+$('ask').onclick=()=>{$('baAnswer').textContent=['Any staff member may create or resolve tickets in this pilot; access control is out of scope.','Title: trimmed 1–100 chars; description: 1–500; priority: Normal or High. Status defaults to Open.','No. Authentication, payments, file attachments and external notifications are out of scope for the pilot.','Your two tickets must pass validation and filter checks. QA also runs full regression checks; the lead owns review and DevOps owns deployment.'][$('question').selectedIndex]};
+function inLab(){return $('frontend').selectedIndex===0&&$('backend').selectedIndex===0&&$('database').selectedIndex===0&&$('deployment').selectedIndex===0}
+function stack(){let lab=inLab();$('stackInfo').textContent=lab?'Lead-approved stack: HTML/CSS/JS + JavaScript request handler + real SQLite (WASM). REST-shaped requests use an in-browser bridge, not a network server.':'External stack selected. Build in your own IDE/runtime; use the real HTTP API checker. External execution and automatic UI scoring are not integrated yet.';$('buildInfo').textContent=$('stackInfo').textContent;$('lab').hidden=!lab;$('external').hidden=lab;for(const b of ['buildRun','runQA'])$(b).disabled=busy||!lab;$('runUAT').disabled=busy||!lab||qa.length!==9||!qa.every(x=>x.pass);for(const f of ['frontend','backend','database','deployment'])$(f).disabled=true;}
+function saveFile(name,text,type='text/plain'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('downloadSource').onclick=()=>saveFile('avighna-workspace.json',JSON.stringify(Object.fromEntries(fields.map(f=>[f,$(f).value])),null,2),'application/json');
+class Runtime{constructor(){this.worker=new Worker('worker.js');this.n=0;this.pending=new Map();this.worker.onmessage=({data:m})=>{const p=this.pending.get(m.id);if(!p)return;clearTimeout(p.timer);this.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.result??m.ok)};this.worker.onerror=e=>this.stop(Error(e.message||'Worker failed'));}send(m){return new Promise((resolve,reject)=>{const id=++this.n;const timer=setTimeout(()=>this.stop(Error('Execution timed out (check loops or network).')),m.kind==='init'?45000:5000);this.pending.set(id,{resolve,reject,timer});this.worker.postMessage({...m,id})})}init(){return this.send({kind:'init',schema:$('schemaCode').value,code:$('backendCode').value})}request(method,path,body){return this.send({kind:'request',method,path,body})}stop(e=Error('Runtime closed')){this.worker.terminate();for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(e)}this.pending.clear()}}
+const sessions=new Map();let trace=[];function traceRequest(method,path,status){trace.push(method+' '+path+' → '+status);trace=trace.slice(-25);$('trace').textContent=trace.join('\n')}function closeFrame(frame){const old=sessions.get(frame);if(old){old.runtime.stop();sessions.delete(frame)}frame.srcdoc='';}
+function bridge(token){return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><script>(${function(channel){let n=0;const pending=new Map();const wait=ms=>new Promise(r=>setTimeout(r,ms));window.fetch=async function(input,options={}){const u=new URL(typeof input==='string'?input:input.url,'https://avighna.invalid');if(u.origin!=='https://avighna.invalid'||!u.pathname.startsWith('/api/'))throw Error('Only local /api/ requests are supported in browser lab');const id=++n;return new Promise((resolve,reject)=>{const t=setTimeout(()=>{pending.delete(id);reject(Error('API timed out'))},8000);pending.set(id,{resolve,reject,t});let body=options.body;try{if(typeof body==='string')body=JSON.parse(body)}catch{};parent.postMessage({channel,kind:'request',id,method:(options.method||'GET').toUpperCase(),path:u.pathname+u.search,body},'*')})};addEventListener('message',async e=>{if(e.source!==parent||e.data?.channel!==channel)return;const m=e.data;if(m.kind==='response'){const p=pending.get(m.id);if(!p)return;clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error));else p.resolve(new Response(JSON.stringify(m.result.body),{status:m.result.status,headers:{'Content-Type':'application/json'}}));}else if(m.kind==='drive'){try{const $=id=>document.getElementById(id);if(m.step==='create'){for(const id of ['title','description','priority','submitTicket'])if(!$(id))throw Error('Missing UI hook #'+id);$('title').value='Customer UAT ticket';$('description').value='Customer acceptance test';$('priority').value='High';for(const id of ['title','description','priority'])$(id).dispatchEvent(new Event('input',{bubbles:true}));$('submitTicket').click();}else if(m.step==='resolve'){const b=document.querySelector('[data-resolve="'+m.ticketId+'"]');if(!b)throw Error('Missing resolve control data-resolve='+m.ticketId);b.click();}else if(m.step==='all'||m.step==='filter'){if(!$('statusFilter'))throw Error('Missing #statusFilter');$('statusFilter').value=m.step==='all'?'':'Resolved';$('statusFilter').dispatchEvent(new Event('change',{bubbles:true}));}await wait(700);parent.postMessage({channel,kind:'driveResult',id:m.id,text:($('ticketList')?.innerText||'')},'*')}catch(e){parent.postMessage({channel,kind:'driveResult',id:m.id,error:e.message},'*')}}});addEventListener('DOMContentLoaded',()=>parent.postMessage({channel,kind:'ready'},'*'));}.toString()})(${JSON.stringify(token)});<\/script>`}
+window.addEventListener('message',async e=>{for(const [frame,s] of sessions){if(e.source!==frame.contentWindow||e.data?.channel!==s.token)continue;const m=e.data;if(m.kind==='ready')s.ready?.();if(m.kind==='request'){try{const result=await s.runtime.request(m.method,m.path,m.body);traceRequest(m.method,m.path,result.status);e.source.postMessage({channel:s.token,kind:'response',id:m.id,result},'*')}catch(err){e.source.postMessage({channel:s.token,kind:'response',id:m.id,error:err.message},'*')}}if(m.kind==='driveResult'){const p=s.pending.get(m.id);if(p){clearTimeout(p.timer);s.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.text)}}}});
+async function openFrame(frame,runtime){closeFrame(frame);const token=crypto.randomUUID(),s={token,runtime,pending:new Map(),n:0};sessions.set(frame,s);const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Frontend failed to load')),5000);s.ready=()=>{clearTimeout(t);resolve()}});const code=$('frontendCode').value;frame.srcdoc=/<head(?:\s[^>]*)?>/i.test(code)?code.replace(/<head(?:\s[^>]*)?>/i,m=>m+bridge(token)):bridge(token)+code;await ready;return s}
+function drive(frame,step,ticketId){const s=sessions.get(frame);return new Promise((resolve,reject)=>{const id=++s.n,timer=setTimeout(()=>{s.pending.delete(id);reject(Error('Customer interaction timed out'))},5000);s.pending.set(id,{resolve,reject,timer});frame.contentWindow.postMessage({channel:s.token,kind:'drive',id,step,ticketId},'*')})}
+async function task(fn,status){if(busy||!inLab())return;busy=true;for(const f of fields)$(f).disabled=true;stack();try{await fn()}catch(e){$(status).textContent=e.message}finally{busy=false;for(const f of fields)$(f).disabled=false;stack();render();store()}}
+$('buildRun').onclick=()=>task(async()=>{$('buildLog').textContent='Starting SQLite and compiling backend…';trace=[];$('trace').textContent='No requests yet.';const r=new Runtime();try{await r.init();await openFrame($('preview'),r);$('buildLog').textContent='Preview ready. Interact with your actual page; requests route to the local lab backend.'}catch(e){r.stop();throw e}},'buildLog');
+$('runQA').onclick=()=>task(async()=>{$('qaStatus').textContent='Running nine API checks on a clean database…';qa=[];uat=[];const r=new Runtime();try{await r.init();qa=await runAPI(r.request.bind(r));$('qaStatus').textContent=qa.filter(x=>x.pass).length+'/9 passed. Fix failed requirements, then rerun.';history=[{at:new Date().toISOString(),type:'API QA',passed:qa.filter(x=>x.pass).length,total:9,failed:qa.filter(x=>!x.pass).map(x=>x.key)},...history].slice(0,20)}finally{r.stop()}},'qaStatus');
+$('runUAT').onclick=()=>task(async()=>{if(qa.length!==9||!qa.every(x=>x.pass)){ $('uatStatus').textContent='Complete all API QA checks first.';return;}$('uatStatus').textContent='Customer testing your interface…';uat=[];const r=new Runtime();try{await r.init();const frame=$('customerPreview');await openFrame(frame,r);let ticket;const add=async(key,title,fn)=>{try{await fn();uat.push({key,title,pass:true,actual:'Customer accepted'})}catch(e){uat.push({key,title,pass:false,actual:e.message})}};const assert=(v,m)=>{if(!v)throw Error(m)};let display='';await add('UI-01','Create through form',async()=>{display=await drive(frame,'create');const rows=(await r.request('GET','/api/tickets')).body;ticket=rows.find(x=>x.title==='Customer UAT ticket'&&x.priority==='High');assert(ticket,'Form did not create the expected database record')});await add('UI-02','Render ticket',async()=>assert(display.includes('Customer UAT ticket'),'Created ticket not rendered in #ticketList'));await add('UI-03','Resolve through interface',async()=>{assert(ticket,'Blocked: no ticket');await drive(frame,'resolve',ticket.id);const rows=(await r.request('GET','/api/tickets?status=Resolved')).body;assert(rows.some(x=>x.id===ticket.id&&x.status==='Resolved'),'Resolve action did not update the database')});await add('UI-04','Filter resolved tickets',async()=>{const open=await r.request('POST','/api/tickets',{title:'Open UAT control',description:'Should not be visible in resolved list',priority:'Normal'});assert(open.status===201,'Unable to prepare filter test');const unfiltered=await drive(frame,'all');assert(unfiltered.includes('Open UAT control'),'All filter did not show the control record');const text=await drive(frame,'filter');assert(text.includes('Customer UAT ticket')&&!text.includes('Open UAT control'),'Resolved filter did not display the correct records')});$('uatStatus').textContent=uat.filter(x=>x.pass).length+'/4 customer checks passed.';history=[{at:new Date().toISOString(),type:'UI acceptance',passed:uat.filter(x=>x.pass).length,total:4,failed:uat.filter(x=>!x.pass).map(x=>x.key)},...history].slice(0,20)}finally{r.stop()}},'uatStatus');
+function drawIssues(id,items){$(id).replaceChildren();for(const x of items){const d=document.createElement('div');d.className='issue';const title=document.createElement('b');title.className=x.pass?'pass':'fail';title.textContent=(x.pass?'PASS':'DEFECT')+' · '+x.key+' · '+x.title;const p=document.createElement('p');p.textContent=(x.pass?'Result: ':'Severity: '+(x.key==='FR-02'||x.key==='FR-05'||x.key==='UI-01'?'Major':'Normal')+' | Status: Open | Retest: Run the relevant QA/UAT suite after fixing. Expected: '+x.title+'. Actual: ')+x.actual;d.append(title,p);$(id).append(d)}}
+function render(){drawIssues('defects',qa);drawIssues('uatResults',uat);const all=[...qa,...uat],passed=all.filter(x=>x.pass).length;const complete=all.length===13&&passed===13;const pass=k=>all.some(x=>x.key===k&&x.pass);$('ticket101').textContent=pass('FR-03')?'QA passed · AV-101':'Assigned / awaiting validation · AV-101';$('ticket102').textContent=pass('FR-06')&&pass('UI-04')?'QA and UI passed · AV-102':'Assigned / awaiting integration checks · AV-102';$('score').textContent='Assigned-ticket functional score: '+assignedScore(all)+'/100 · Regression: '+passed+'/13 checks passed.';$('reviewFeedback').textContent=complete?'Rohan: automated release checks passed. Human code review and deployment remain outside this simulation.':'Rohan: complete both tickets and pass regression before the release review.';$('reviewHistory').replaceChildren();for(const h of history){const p=document.createElement('p');p.textContent=new Date(h.at).toLocaleString()+' · '+h.type+' · '+h.passed+'/'+h.total+(h.failed.length?' · Failed: '+h.failed.join(', '):' · Passed');$('reviewHistory').append(p)}}
+$('exportReport').onclick=()=>saveFile('AVIGHNA-full-stack-report.txt',['AVIGHNA | Full Stack Developer','Fictional training simulation',new Date().toISOString(),'Stack: '+['frontend','backend','database','deployment'].map(x=>$(x).value).join(' / '),'Assigned-ticket score: '+assignedScore([...qa,...uat])+'/100','Regression: '+[...qa,...uat].filter(r=>r.pass).length+'/13','Stand-up notes: '+$('notes').value,'Pull request summary: '+$('prNotes').value,'Lead handover: '+$('architecture').value,...history.map(h=>h.at+' '+h.type+' '+h.passed+'/'+h.total+' failures: '+h.failed.join(', ')),...[...qa,...uat].map(r=>r.key+' '+(r.pass?'PASS':'FAIL')+' '+r.actual),'Human review required for production readiness.'].join('\n'));
+$('restart').onclick=()=>{if(confirm('Reset saved code and results for this simulator?')){localStorage.removeItem(key);localStorage.removeItem('avighna-full-stack-mail');indexedDB.deleteDatabase('avighna-office-attachments');location.reload()}};go(panels.includes(saved.active)?saved.active:'inbox');
+
+const {startOffice}=window.AvighnaOffice;
+const mailKey='avighna-full-stack-mail';
+let mail={};try{mail=JSON.parse(localStorage.getItem(mailKey)||'{}')||{}}catch{}
+function saveMail(){try{localStorage.setItem(mailKey,JSON.stringify(mail));}catch{}}
+function attachmentStore(write, file){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('avighna-office-attachments',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('files');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result,tx=db.transaction('files',write?'readwrite':'readonly'),s=tx.objectStore('files');
+   const request=write?s.put(file,'last-qa'):s.get('last-qa');
+   tx.oncomplete=()=>{db.close();resolve(request.result);};
+   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('Attachment storage failed'));};
+  };
+ });
+}
+const devMail=$('devMail'),filePanel=$('devFilePanel'),shell=document.querySelector('.shell'),office=$('devOffice');
+function showTool(which){
+ devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
+ shell.style.display=which==='workspace'?'':'none';
+}
+function deskOpen(){office.hidden=true;showTool('workspace');}
+$('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{office.hidden=false;};
+window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
+function mailbox(){
+ $('devLogin').hidden=!!mail.signedIn;$('devMailbox').hidden=!mail.signedIn;
+ const inbox=$('devInbox');inbox.replaceChildren();
+ const add=(title,msg)=>{const box=document.createElement('article'),h=document.createElement('b'),p=document.createElement('p');h.textContent=title;p.textContent=msg;box.append(h,p);inbox.append(box);};
+ if(!mail.reply)add('Meera · QA','When your change is ready, attach the current project snapshot and tell me what to verify.');
+ else add('Meera · '+mail.reply.title,mail.reply.message);
+ if(mail.sent){
+  add('You · Sent',mail.sent.subject+'\n'+mail.sent.body+'\nAttached: current project snapshot'+(mail.sent.attachment?', '+mail.sent.attachment:''));
+  if(mail.sent.attachment){
+   const b=document.createElement('button');b.textContent='Download sent attachment';
+   b.onclick=async()=>{try{const f=await attachmentStore(false);if(!f||f.name!==mail.sent?.attachment)throw Error('Attachment is no longer available on this device.');const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(err){$('devMailStatus').textContent=err.message;}};
+   inbox.lastElementChild.append(b);
+  }
+ }
+ $('devMailStatus').textContent=mail.status||'';
+}
+for(const id of ['devTo','devSubject','devBody']){
+ $(id).value=mail[id]||'';
+ $(id).oninput=()=>{mail[id]=$(id).value;saveMail()};
+}
+$('devAttach').checked=!!mail.attached;
+$('devAttach').onchange=()=>{mail.attached=$('devAttach').checked;saveMail();};
+$('devLogin').onclick=()=>{mail.signedIn=true;saveMail();mailbox();};
+$('devOptional').onchange=()=>{$('devFileLabel').textContent=$('devOptional').files[0]?'File stays local. Max 20 MB per simulated attachment.':'';};
+function openMail(){
+ if(busy)return;
+ showTool('mail');mailbox();window.scrollTo(0,0);
+}
+$('devBrowser').onclick=openMail;$('devFiles').onclick=()=>{if(!busy)showTool('files')};
+$('devEditor').onclick=$('devMailFix').onclick=()=>{if(!busy){showTool('workspace');go('build');}};
+for(const b of document.querySelectorAll('[data-open-file]'))b.onclick=()=>{showTool('workspace');go('build');document.querySelector('[data-editor="'+b.dataset.openFile+'"]').click();};
+const runFromMeera=$('runQA').onclick;
+$('runQA').onclick=openMail;
+for(const button of document.querySelectorAll('[data-go="qa"]'))button.onclick=openMail;
+$('devSend').onclick=async()=>{
+ if(busy||!mail.signedIn)return;
+ const to=$('devTo').value.trim().toLowerCase(),subject=$('devSubject').value.trim(),body=$('devBody').value.trim();
+ if(to!=='meera.qa@avighna.test'||!subject||!body||!$('devAttach').checked){
+  mail.status='Use Meera’s desk address, add a subject and note, and attach the current project snapshot.';saveMail();mailbox();return;
+ }
+ if($('devSend').disabled)return;
+ const file=$('devOptional').files[0];
+ if(file&&file.size>20*1024*1024){$('devMailStatus').textContent='Choose an attachment under 20 MB.';return;}
+ $('devSend').disabled=true;
+ try{
+  if(file)await attachmentStore(true,file);
+  else if(mail.sent?.attachment)await attachmentStore(true,null);
+  mail.sent={subject,body,attachment:file?.name||''};mail.status='Meera is checking your submitted snapshot…';saveMail();mailbox();
+  await runFromMeera();
+  const failures=qa.filter(q=>!q.pass);
+  mail.reply=qa.length===0?{title:'Test run interrupted',message:$('qaStatus').textContent||'The local test runtime did not return results.'}:failures.length?{title:'Changes requested',message:failures.map(q=>q.key+' · '+q.title+': '+q.actual).join('\n')+'\nOpen the project, fix the assigned issue, and send the updated snapshot.'}:{title:'API checks passed',message:'Your submitted snapshot passed all 9 API checks. Team release review is now available.'};
+  mail.status='Reply received in Inbox.';
+ }catch(err){mail.status='Handoff interrupted: '+err.message;}finally{$('devSend').disabled=false;saveMail();mailbox();}
+};
+startOffice($('devScene'),()=>!office.hidden,{role:'engineering',leadActive:()=>!office.hidden}).catch(()=>{const p=document.createElement('p');p.textContent='3D is unavailable. You can still access the workstation.';p.style.margin='18px';$('devScene').append(p);});
+mailbox();
