@@ -1,3 +1,4 @@
+import {mountDevOps} from './devops.js?v=1';
 import {schemaStarter,backendStarter,frontStarter,requirements,assignedScore} from './scenario.js?v=sprint2';import {runAPI,score} from './qa.js';
 const $=id=>document.getElementById(id), key='avighna-full-stack-v2';const fields=['notes','prNotes','architecture','frontend','backend','database','deployment','frontendCode','backendCode','schemaCode'];let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{};let qa=saved.qa||[],uat=saved.uat||[],busy=false,active='inbox',history=Array.isArray(saved.history)?saved.history:[];const defaults={frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter};for(const f of fields){if(saved[f]!==undefined||defaults[f]!==undefined)$(f).value=saved[f]??defaults[f];$(f).addEventListener('input',()=>{if(['frontendCode','backendCode','schemaCode','frontend','backend','database','deployment'].includes(f)){qa=[];uat=[];render();}store();stack();})}
 function store(){try{localStorage.setItem(key,JSON.stringify({...Object.fromEntries(fields.map(f=>[f,$(f).value])),qa,uat,active,history}))}catch{}}
@@ -43,9 +44,12 @@ function attachmentStore(write, file){
 }
 const devMail=$('devMail'),filePanel=$('devFilePanel'),shell=document.querySelector('.shell'),office=$('devOffice');
 function showTool(which){
+ $('devopsPanel').hidden=which!=='devops';
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
+mountDevOps();
+$('devDevOps').onclick=()=>{if(!busy)showTool('devops');};
 function deskOpen(){office.hidden=true;showTool('workspace');}
 $('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{office.hidden=false;};
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
