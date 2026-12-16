@@ -44,7 +44,9 @@ window.AvighnaWorkstation=(()=>{
 
 
  function mountBrowser(){
+   const coach=window.AvighnaWorkCoach.mount();
    const docs=[
+    {id:'coach',title:'Work Coach · Simulation',body:'Local ChatGPT-like practice hints for the Full Stack shift. Five free replies per day; no account or payments.',tags:'chatgpt chat gpt ai work coach assistant training help no billing',coach:true},
     {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
     {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets.',url:'./docs/crs.html',tags:'customer client requirements brief tickets'},
     {id:'srs',title:'Software Requirements (SRS)',body:'Ticket validation, status filtering and what QA checks.',url:'./docs/srs.html',tags:'software requirements specification srs qa av-101 av-102'},
@@ -89,11 +91,11 @@ window.AvighnaWorkstation=(()=>{
     for(const choice of choices){const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{choice.run();q.blur();};suggest.append(b);}
     suggest.hidden=!choices.length;q.setAttribute('aria-expanded',String(choices.length>0));
    }
-   function addResult(d){const row=document.createElement('article'),head=document.createElement('small'),b=document.createElement('button'),p=document.createElement('p');head.textContent=d.info?'Local software reference':'Bundled company library';b.type='button';b.textContent=d.title;b.onclick=()=>go({type:'doc',doc:d});p.textContent=d.body;row.append(head,b,p);results.append(row);}
+   function addResult(d){const row=document.createElement('article'),head=document.createElement('small'),b=document.createElement('button'),p=document.createElement('p');head.textContent=d.coach?'Local training tool':d.info?'Local software reference':'Bundled company library';b.type='button';b.textContent=d.title;b.onclick=()=>go({type:'doc',doc:d});p.textContent=d.body;row.append(head,b,p);results.append(row);}
    async function render(){
     const ticket=++revision,s=state();drawTabs();hideSuggestions();
     const t=tab();$('devBrowserBack').disabled=t.idx===0;$('devBrowserNext').disabled=t.idx===t.trail.length-1;
-    results.replaceChildren();results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
+    results.replaceChildren();$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
     entry.dataset.page=s.type;
     q.value=s.type==='search'?s.query:s.type==='doc'?'avighna://training/'+s.doc.id:s.type==='preview'?'avighna://local/meridian':'';
     if(s.type==='home'||s.type==='preview')return;
@@ -102,7 +104,7 @@ window.AvighnaWorkstation=(()=>{
       if(!matched.length){const tip=document.createElement('p');tip.textContent='No bundled results for this search. Try “requirements”, “API”, “Docker” or “Power BI”. This simulation cannot open websites, sign in, install software or download from search.';results.append(tip);}
       else matched.forEach(addResult);return;
     }
-    const d=s.doc;if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
+    const d=s.doc;if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
     if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
     frame.title=d.title;if(d.pdf)frame.removeAttribute('sandbox');else frame.setAttribute('sandbox','');frame.src=d.pdf?d.url+'#toolbar=0&navpanes=0':d.url;frame.hidden=false;
    }

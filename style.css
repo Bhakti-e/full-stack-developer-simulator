@@ -370,3 +370,19 @@
 }
 
 .av-workstation #devBrowserPanel.sim-browser{position:fixed;inset:34px 0 58px;z-index:11;width:100%;max-width:none;margin:0;border-radius:0;border:0}
+#devWorkCoach{max-width:870px;margin:0 auto;padding:20px clamp(10px,4vw,26px);color:#eaf1ff}
+#devWorkCoach h1{font-size:1.5rem;margin:0}
+#devWorkCoach .coach-about{color:#c9d2e4;font-size:.85rem;margin:5px 0 8px}
+#devCoachRemaining{font-size:.85rem;color:#ffe6a7;margin:3px 0 8px}
+.coach-thread{height:clamp(190px,43vh,410px);overflow:auto;padding:10px;background:#242833;border:1px solid #454c5f;border-radius:12px;display:flex;flex-direction:column;gap:9px}
+.coach-message{padding:8px 11px;border-radius:10px;background:#303647;color:#eef3fe;width:min(92%,690px);align-self:flex-start;overflow-wrap:anywhere}
+.coach-message.coach-user{background:#3b4b65;align-self:flex-end}
+.coach-message strong{display:block;font-size:.77rem;color:#c9dafe}
+.coach-message p{font-size:.94rem;white-space:pre-wrap;margin:5px 0 0}
+.coach-prompts{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.coach-prompts button{margin:0;border-radius:15px;padding:4px 8px;background:#34425a;border:1px solid #677793;color:#eaf2ff;box-shadow:none;font-size:.82rem}
+#devCoachForm{display:flex;align-items:end;gap:7px}
+#devCoachInput{flex:1;min-width:0;height:60px;max-height:120px;font:16px/1.4 system-ui,sans-serif;resize:vertical;margin:0;background:#2a3141;color:white;border:1px solid #617392}
+#devCoachInput::placeholder{color:#c5cede}
+#devCoachForm button{margin:0;padding:6px 12px;color:#172b55;background:#a9c8ff;box-shadow:none}
+@media(max-width:600px){#devWorkCoach{padding-top:12px}.coach-thread{height:clamp(175px,37vh,350px)}.coach-message{width:min(97%,650px)}}
