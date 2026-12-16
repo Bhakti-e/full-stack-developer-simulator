@@ -16,7 +16,9 @@ window.AvighnaWritingApps=(()=>{
   return result.innerHTML;
  }
  const folders=['Desktop','Documents','Downloads'];
- const types={docx:'Word document',html:'HTML document',txt:'Plain text',pdf:'PDF document',png:'PNG image'};
+ const codeTypes={js:'JavaScript source',mjs:'JavaScript source',cjs:'JavaScript source',jsx:'JSX source',tsx:'TSX source',java:'Java source',cc:'C++ source',hpp:'C++ header',html:'HTML source',css:'CSS source',py:'Python source',c:'C source',h:'C header',cpp:'C++ source',sql:'SQL source',json:'JSON source',ts:'TypeScript source',md:'Markdown source',xml:'XML source',yaml:'YAML source',yml:'YAML source',sh:'Shell source'};
+ const types={...codeTypes,docx:'Word document',html:'HTML document',txt:'Plain text',pdf:'PDF document',png:'PNG image'};
+ const fileType=f=>f.kind==='code'?(codeTypes[f.format]||'Source file'):types[f.format];
  const virtualKey='writer-virtual-files';
  function allVirtualFiles(){try{const data=JSON.parse(get(virtualKey)||'[]');return Array.isArray(data)?data.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string'&&typeof f.body==='string'&&folders.includes(f.folder)&&Object.hasOwn(types,f.format)):[];}catch{return [];}}
  function virtualFiles(){return allVirtualFiles().filter(f=>!f.recycled);}
@@ -30,6 +32,16 @@ window.AvighnaWritingApps=(()=>{
   welcome:{name:'First-shift welcome',format:'txt',kind:'note',body:'Welcome to the Meridian training team.\n\nOpen the project requirements from Asha\u2019s inbox message. Check Work Dashboard for assignments and send your first build to the simulated QA desk.\n\nAll people and records in this practice office are fictional.'},
   screenshot:{name:'workstation-screenshot',format:'png',resource:'workstation-png',body:''}
  };
+ function codeList(){return virtualFiles().filter(f=>f.kind==='code'&&Object.hasOwn(codeTypes,f.format)).map(f=>({...f}));}
+ function codeRead(id){return codeList().find(f=>f.id===id)||null;}
+ function codeEntry(folder,name,format){return virtualFiles().find(f=>f.folder===folder&&f.format===format&&f.name.toLowerCase()===name.toLowerCase())||null;}
+ function codeWrite(file){
+  if(!folders.includes(file.folder)||!Object.hasOwn(codeTypes,file.format)||typeof file.name!=='string'||!file.name.trim()||file.name.length>88||/[\\/:*?"<>|\u0000-\u001f]/.test(file.name)||typeof file.body!=='string'||file.body.length>100000)return null;
+  const current=file.id?codeRead(file.id):null;if(file.id&&!current)return null;
+  const clash=codeEntry(file.folder,file.name,file.format);if(clash&&clash.id!==current?.id)return null;
+  const saved={id:current?.id||crypto.randomUUID(),kind:'code',name:file.name,format:file.format,folder:file.folder,body:file.body};
+  if(!writeVirtual(saved))return null;explorerFolder=saved.folder;refreshExplorer();refreshDesktopFiles();return saved;
+ }
  function textFromVirtual(file){
   if(file.kind==='note')return file.body;
   const node=document.createElement('div');node.innerHTML=clean(file.body);
@@ -46,14 +58,15 @@ window.AvighnaWritingApps=(()=>{
  }
  function launchVirtual(file){
   const os=window.AvighnaWorkstation;
+  if(file.kind==='code'&&Object.hasOwn(codeTypes,file.format))return window.AvighnaCodeFiles?.open(file.id)??false;
   if(file.resource==='crs-pdf'&&file.format==='pdf'){os.launch('browser');os.openBrowserDocument('crs-pdf');return true;}
   if(file.resource==='srs-docx'&&file.format==='docx'){os.launch('writer');openSrs();return true;}
   if(file.resource==='workstation-png'&&file.format==='png'){os.launch('photos');return true;}
   if(!['docx','html','txt'].includes(file.format))return false;
   const note=file.format==='txt';if(note&&!noteOpen({...file,body:textFromVirtual(file)}))return false;os.launch(note?'notepad':'writer');if(!note)virtualOpen(file);return true;
  }
- function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&['docx','html','txt','png','pdf'].includes(f.format)).map(f=>({id:f.id,name:fileLabel(f),type:types[f.format]})).sort((a,b)=>a.name.localeCompare(b.name));}
- function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.format==='txt'?textFromVirtual(file):clean(file.body)};}
+ function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&(['docx','html','txt','png','pdf'].includes(f.format)||f.kind==='code'&&Object.hasOwn(codeTypes,f.format))).map(f=>({id:f.id,name:fileLabel(f),type:fileType(f)})).sort((a,b)=>a.name.localeCompare(b.name));}
+ function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.kind==='code'?file.body:file.format==='txt'?textFromVirtual(file):clean(file.body)};}
  function saveBundledMail(id){
    const item=Object.hasOwn(bundledMail,id)?bundledMail[id]:null;if(!item)return null;
    const active=virtualFiles().filter(f=>f.folder==='Downloads');const before=active.find(f=>f.mailSource===id&&f.body===item.body&&f.resource===item.resource);if(before)return {name:fileLabel(before),id:before.id,already:true};
@@ -68,7 +81,7 @@ window.AvighnaWritingApps=(()=>{
  function fileList(el,folder,choose,select){
   el.replaceChildren();const files=virtualFiles().filter(x=>x.folder===folder).sort((a,b)=>fileLabel(a).localeCompare(fileLabel(b)));
   if(!files.length){const note=document.createElement('p');note.textContent='This in-game folder is empty.';el.append(note);return;}
-  for(const f of files){const b=document.createElement('button'),n=document.createElement('span'),t=document.createElement('small');b.type='button';n.textContent=fileLabel(f);t.textContent=types[f.format];b.append(n,t);b.onclick=()=>choose(f);
+  for(const f of files){const b=document.createElement('button'),n=document.createElement('span'),t=document.createElement('small');b.type='button';n.textContent=fileLabel(f);t.textContent=fileType(f);b.append(n,t);b.onclick=()=>choose(f);
    if(select){const row=document.createElement('div');row.className='virtual-explorer-row';row.append(b,select(f));el.append(row);}else el.append(b);}
  }
  function folderNav(nav,current,choose){nav.replaceChildren();for(const folder of folders){const b=document.createElement('button');b.type='button';b.textContent=folder;b.setAttribute('aria-pressed',String(current===folder));b.onclick=()=>choose(folder);nav.append(b);}}
@@ -257,5 +270,5 @@ window.AvighnaWritingApps=(()=>{
   };
  }
  function openSrs(){q('devWriterDraft').hidden=true;q('devWriterImported').hidden=false;q('devWriterSrsFrame').src='./docs/srs.html';}
- return {openSrs,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
+ return {openSrs,codeList,codeRead,codeEntry,codeWrite,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
 })();

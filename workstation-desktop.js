@@ -2,7 +2,7 @@
 window.AvighnaWorkstation=(()=>{
  const tools=[
   ['files','File Explorer','Project workspace','','#ffcf57'],
-  ['editor','Code Editor','Edit the Meridian app','‹›','#c0a9f1'],
+  ['editor','VS Code','Edit the Meridian app','‹›','#c0a9f1'],
   ['photos','Photos','View the bundled training screenshot','▧','#f7b975'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
@@ -192,7 +192,7 @@ window.AvighnaWorkstation=(()=>{
    openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
    openRepoLink=link=>{const m=String(link).match(/^avighna:\/\/preview\/meridian\/([a-f0-9]{8})$/);if(m)go({type:'published',id:m[1]});};
    openPreview=()=>{if(state().type!=='preview')go({type:'preview'});};
-   refreshBrowser=()=>{const s=state();if(s.type==='doc'&&s.doc.repo)repo?.render();};
+   refreshBrowser=()=>{const s=state();if(s.type==='published')shownPublished='';render();};
    closeBrowser=()=>{shownPublished='';current=++serial;tabs.splice(0,tabs.length,{id:current,trail:[homeEntry()],idx:0});$('devBrowserHomeQuery').value='';coach.reset();render();};
    render();
  }
@@ -221,5 +221,5 @@ window.AvighnaWorkstation=(()=>{
    }
    $('devDesktopOpen').addEventListener('click',()=>launch(selected));
  }
- return {mount,enter,activateOffice,launch,openPreview:()=>openPreview(),openBrowserDocument:(id)=>openBrowserDocument(id),openRepoLink:(link)=>openRepoLink(link)};
+ return {mount,enter,activateOffice,launch,openPreview:()=>openPreview(),openBrowserDocument:(id)=>openBrowserDocument(id),openRepoLink:(link)=>openRepoLink(link),reloadView:()=>refreshBrowser()};
 })();

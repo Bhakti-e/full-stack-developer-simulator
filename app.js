@@ -1,3 +1,5 @@
+import {mountWorkbench} from './vscode-workbench.js?v=1';
+import {localPage} from './editor-preview.js?v=1';
 import {mountDevOps} from './devops.js?v=engineeringtools1';
 import {mountDockerDesktop} from './docker-practice.js?v=1';
 import {mountDatabase} from './database-workspace.js?v=1';
@@ -9,11 +11,40 @@ const codeFiles={frontendCode:"frontend.html",backendCode:"backend.js",schemaCod
 const readonlyFiles={pythonCode:'./examples/qa_triage.py',cCode:'./examples/status_summary.c'},loadingExamples=new Set();
 function loadExample(id){
  if(!Object.hasOwn(readonlyFiles,id)||loadingExamples.has(id)||$(id).dataset.ready)return;loadingExamples.add(id);const field=$(id);field.value='Loading bundled read-only example…';
- fetch(readonlyFiles[id]).then(r=>{if(!r.ok)throw Error('Unavailable');return r.text();}).then(body=>{field.value=body;field.dataset.ready='yes';}).catch(()=>{field.value='This bundled example could not be opened.';}).finally(()=>loadingExamples.delete(id));
+ fetch(readonlyFiles[id]).then(r=>{if(!r.ok)throw Error('Unavailable');return r.text();}).then(body=>{field.value=body;field.dataset.ready='yes';field.dispatchEvent(new Event('input',{bubbles:true}));}).catch(()=>{field.value='This bundled example could not be opened.';}).finally(()=>loadingExamples.delete(id));
 }
-function openCodeFile(id){if(!Object.hasOwn(codeFiles,id))return;openedCode.add(id);activeCode=id;loadExample(id);if(Object.hasOwn(readonlyFiles,id))$("buildLog").textContent="Read-only example. Python and C do not execute in this browser lab.";stack();for(const f of Object.keys(codeFiles))$(f).hidden=f!==id;document.querySelectorAll('[data-editor]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.editor===id)));const tabs=$('codeTabs');tabs.replaceChildren();for(const f of openedCode){const button=document.createElement('button');button.type='button';button.textContent=codeFiles[f]+($(f).readOnly?' · Read only':'');button.setAttribute('aria-pressed',String(f===activeCode));button.onclick=()=>openCodeFile(f);tabs.append(button);}}
+const virtualCode=window.AvighnaCodeFiles;
+function renderCodeTabs(){
+ const tabs=$('codeTabs');tabs.replaceChildren();
+ for(const f of openedCode){const name=codeFiles[f]||virtualCode.label(f);if(!name)continue;
+  const button=document.createElement('button');button.type='button';button.textContent=name+($(f)?.readOnly?' · Read only':'');button.dataset.codeTab=f;button.setAttribute('aria-pressed',String(f===activeCode));button.onclick=()=>openCodeFile(f);tabs.append(button);
+ }
+}
+function openCodeFile(id){
+ const builtin=Object.hasOwn(codeFiles,id);if(!builtin&&!virtualCode.valid(id))return false;
+ openedCode.add(id);activeCode=id;if(builtin)loadExample(id);
+ if(Object.hasOwn(readonlyFiles,id))$('buildLog').textContent='Read-only example. Save As to create an editable in-game copy.';
+ else if(!builtin)$('buildLog').textContent='Virtual source file. No standalone execution in the current browser lab.';
+ else $('buildLog').textContent='';
+ stack();for(const f of Object.keys(codeFiles))$(f).hidden=f!==id;
+ document.querySelectorAll('[data-editor]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.editor===id)));
+ renderCodeTabs();virtualCode.active(id);return true;
+}
+function closeCodeTab(id){
+ if(!openedCode.delete(id))return false;
+ if(activeCode===id){const next=[...openedCode].at(-1);if(next){openCodeFile(next);return true;}
+  activeCode='';for(const f of Object.keys(codeFiles))$(f).hidden=true;for(const b of document.querySelectorAll('[data-editor]'))b.setAttribute('aria-pressed','false');stack();renderCodeTabs();virtualCode.active('');
+ }else{renderCodeTabs();virtualCode.active(activeCode);}
+ return true;
+}
+function launchCode(id=activeCode||'frontendCode'){if(busy)return false;window.AvighnaWorkstation.launch('editor');return openCodeFile(id);}
+virtualCode.mount(document.querySelector('.code-source'),{
+ native:id=>Object.hasOwn(codeFiles,id)?{filename:codeFiles[id],textarea:$(id),readOnly:$(id).readOnly}:null,
+ builtins:()=>Object.keys(codeFiles),
+ saveNative:store,open:launchCode,close:closeCodeTab,
+ replaceTab:(from,to)=>{openedCode=new Set([...openedCode].map(id=>id===from?to:id));}
+});
 openCodeFile('frontendCode');
-function launchCode(id=activeCode){window.AvighnaWorkstation.launch('editor');openCodeFile(id);}
 document.querySelectorAll('[data-panel],[data-go]').forEach(b=>b.onclick=()=>{const p=b.dataset.panel||b.dataset.go;if(p==='build')launchCode();else go(p);});
 document.querySelectorAll('[data-editor]').forEach(b=>b.onclick=()=>openCodeFile(b.dataset.editor));
 document.querySelectorAll('[data-ticket]').forEach(b=>b.onclick=()=>launchCode(b.dataset.ticket));
@@ -29,9 +60,39 @@ window.addEventListener('message',async e=>{for(const [frame,s] of sessions){if(
 async function openFrame(frame,runtime,frontendSource){closeFrame(frame);const token=crypto.randomUUID(),s={token,runtime,pending:new Map(),n:0};sessions.set(frame,s);const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Frontend failed to load')),5000);s.ready=()=>{clearTimeout(t);resolve()}});const code=frontendSource??$('frontendCode').value;frame.srcdoc=/<head(?:\s[^>]*)?>/i.test(code)?code.replace(/<head(?:\s[^>]*)?>/i,m=>m+bridge(token)):bridge(token)+code;await ready;return s}
 function drive(frame,step,ticketId){const s=sessions.get(frame);return new Promise((resolve,reject)=>{const id=++s.n,timer=setTimeout(()=>{s.pending.delete(id);reject(Error('Customer interaction timed out'))},5000);s.pending.set(id,{resolve,reject,timer});frame.contentWindow.postMessage({channel:s.token,kind:'drive',id,step,ticketId},'*')})}
 async function task(fn,status){if(busy||!inLab())return;busy=true;for(const f of fields)$(f).disabled=true;stack();try{await fn()}catch(e){$(status).textContent=e.message}finally{busy=false;for(const f of fields)$(f).disabled=false;stack();render();store()}}
-async function runPreview(){if(Object.hasOwn(readonlyFiles,activeCode)){$('buildLog').textContent='This example is read only. Open frontend.html or backend.js to run the Meridian web app.';return;}let opened=false;await task(async()=>{$('buildLog').textContent='Starting SQLite and compiling backend…';trace=[];$('trace').textContent='No requests yet.';const r=new Runtime();try{await r.init();await openFrame($('preview'),r);$('buildLog').textContent='Preview ready. Interact with your actual page; requests route to the local lab backend.';opened=true;}catch(e){if(sessions.get($('preview'))?.runtime===r)closeFrame($('preview'));else r.stop();throw e}},'buildLog');if(opened){window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openPreview();}}
-$('buildRun').onclick=runPreview;
-$('codeTerminalForm').onsubmit=e=>{e.preventDefault();if(busy)return;const input=$('codeCommand'),command=input.value.trim();input.value='';if(!command)return;const log=$('codeTerminalLog');if(command==='clear'){log.textContent='';return;}log.textContent='meridian › '+command+'\n'+(command==='help'?'Commands: npm run dev, dev run, help, clear. This is not a system shell.':command==='npm run dev'||command==='dev run'?'Running the in-browser workspace…':'Unsupported command. Type help for the available commands.');if(command==='npm run dev'||command==='dev run')runPreview();};
+let liveTarget=null;
+function scratchView(file,launch){
+ const target=$('scratchPreview');$('preview').hidden=true;target.hidden=false;
+ $('devBrowserPreviewNote').textContent='Local HTML/CSS preview · '+file.filename+' · scripts and external resources disabled';
+ const matching=window.AvighnaCodeFiles.list().filter(x=>x.virtual&&x.folder===file.folder&&String(x.extension).replace(/^\./,'')==='css');
+ target.srcdoc=localPage(file.body,name=>{const css=matching.find(x=>x.filename===name);return css?window.AvighnaCodeFiles.read(css.id)?.body:'';});
+ liveTarget={id:file.id,file};
+ if(launch){window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openPreview();}
+}
+function goLive(){
+ const file=window.AvighnaCodeFiles?.getActive();
+ if(!file?.virtual)return runPreview();
+ if(!/\.html?$/i.test(file.filename)||!file.id.startsWith('file:')){ $('vscEditorNotice').textContent='Save an HTML file and open it to preview. Standalone code does not run here.';return; }
+ const snapshot=window.AvighnaCodeFiles.read(file.id);if(!snapshot)return;
+ scratchView(snapshot,true);
+}
+async function refreshLive(){
+ if(liveTarget){const snapshot=window.AvighnaCodeFiles.read(liveTarget.id);if(snapshot)scratchView(snapshot,false);else {$('scratchPreview').srcdoc='';$('devBrowserPreviewNote').textContent='This file is no longer in the virtual workspace.';}return;}
+ await runPreview(true);
+}
+async function runPreview(refresh=false){if(refresh!==true&&(!Object.hasOwn(codeFiles,activeCode)||Object.hasOwn(readonlyFiles,activeCode))){$('buildLog').textContent='This example is read only. Open frontend.html or backend.js to run the Meridian web app.';return;}let opened=false;await task(async()=>{liveTarget=null;$('scratchPreview').hidden=true;$('preview').hidden=false;$('devBrowserPreviewNote').textContent='Local development site · Your current build, not a public deployment.';$('buildLog').textContent='Starting SQLite and compiling backend…';trace=[];$('trace').textContent='No requests yet.';const r=new Runtime();try{await r.init();await openFrame($('preview'),r);$('buildLog').textContent='Preview ready. Interact with your actual page; requests route to the local lab backend.';opened=true;}catch(e){if(sessions.get($('preview'))?.runtime===r)closeFrame($('preview'));else r.stop();throw e}},'buildLog');if(opened&&refresh!==true){window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openPreview();}}
+$('buildRun').onclick=()=>runPreview();
+$('devBrowserRefresh').onclick=()=>{
+ if(!$('devBrowserPreview').hidden)refreshLive();
+ else window.AvighnaWorkstation.reloadView?.();
+};
+$('codeTerminalForm').onsubmit=e=>{e.preventDefault();if(busy)return;const input=$('codeCommand'),command=input.value.trim();input.value='';if(!command)return;const log=$('codeTerminalLog');if(command==='clear'){log.textContent='';return;}
+ let output=null;
+ if(/^docker(?: |$)/.test(command))output=dockerEngine.command(command);
+ else if(command==='pwd')output='/avighna/meridian';
+ else if(command==='ls')output=window.AvighnaCodeFiles.list().filter(x=>x.folder!=='Drafts').map(x=>x.filename).join('  ');
+ if(output!==null){log.textContent=(log.textContent+'\nmeridian › '+command+'\n'+output).slice(-12000);return;}
+ log.textContent='meridian › '+command+'\n'+(command==='help'?'Commands: npm run dev, dev run, pwd, ls, docker compose, help, clear. This is not a system shell.':command==='npm run dev'||command==='dev run'?'Running the in-browser workspace…':'Unsupported command. Type help for the available commands.');if(command==='npm run dev'||command==='dev run')runPreview();};
 $('runQA').onclick=()=>task(async()=>{$('qaStatus').textContent='Running nine API checks on a clean database…';qa=[];uat=[];const r=new Runtime();try{await r.init();qa=await runAPI(r.request.bind(r));$('qaStatus').textContent=qa.filter(x=>x.pass).length+'/9 passed. Fix failed requirements, then rerun.';history=[{at:new Date().toISOString(),type:'API QA',passed:qa.filter(x=>x.pass).length,total:9,failed:qa.filter(x=>!x.pass).map(x=>x.key)},...history].slice(0,20)}finally{r.stop()}},'qaStatus');
 $('runUAT').onclick=()=>task(async()=>{if(qa.length!==9||!qa.every(x=>x.pass)){ $('uatStatus').textContent='Complete all API QA checks first.';return;}$('uatStatus').textContent='Customer testing your interface…';uat=[];const r=new Runtime();try{await r.init();const frame=$('customerPreview');await openFrame(frame,r);let ticket;const add=async(key,title,fn)=>{try{await fn();uat.push({key,title,pass:true,actual:'Customer accepted'})}catch(e){uat.push({key,title,pass:false,actual:e.message})}};const assert=(v,m)=>{if(!v)throw Error(m)};let display='';await add('UI-01','Create through form',async()=>{display=await drive(frame,'create');const rows=(await r.request('GET','/api/tickets')).body;ticket=rows.find(x=>x.title==='Customer UAT ticket'&&x.priority==='High');assert(ticket,'Form did not create the expected database record')});await add('UI-02','Render ticket',async()=>assert(display.includes('Customer UAT ticket'),'Created ticket not rendered in #ticketList'));await add('UI-03','Resolve through interface',async()=>{assert(ticket,'Blocked: no ticket');await drive(frame,'resolve',ticket.id);const rows=(await r.request('GET','/api/tickets?status=Resolved')).body;assert(rows.some(x=>x.id===ticket.id&&x.status==='Resolved'),'Resolve action did not update the database')});await add('UI-04','Filter resolved tickets',async()=>{const open=await r.request('POST','/api/tickets',{title:'Open UAT control',description:'Should not be visible in resolved list',priority:'Normal'});assert(open.status===201,'Unable to prepare filter test');const unfiltered=await drive(frame,'all');assert(unfiltered.includes('Open UAT control'),'All filter did not show the control record');const text=await drive(frame,'filter');assert(text.includes('Customer UAT ticket')&&!text.includes('Open UAT control'),'Resolved filter did not display the correct records')});$('uatStatus').textContent=uat.filter(x=>x.pass).length+'/4 customer checks passed.';history=[{at:new Date().toISOString(),type:'UI acceptance',passed:uat.filter(x=>x.pass).length,total:4,failed:uat.filter(x=>!x.pass).map(x=>x.key)},...history].slice(0,20)}finally{r.stop()}},'uatStatus');
 function drawIssues(id,items){$(id).replaceChildren();for(const x of items){const d=document.createElement('div');d.className='issue';const title=document.createElement('b');title.className=x.pass?'pass':'fail';title.textContent=(x.pass?'PASS':'DEFECT')+' · '+x.key+' · '+x.title;const p=document.createElement('p');p.textContent=(x.pass?'Result: ':'Severity: '+(x.key==='FR-02'||x.key==='FR-05'||x.key==='UI-01'?'Major':'Normal')+' | Status: Open | Retest: Run the relevant QA/UAT suite after fixing. Expected: '+x.title+'. Actual: ')+x.actual;d.append(title,p);$(id).append(d)}}
@@ -72,7 +133,7 @@ const practiceSourceKeys=['frontendCode','backendCode','schemaCode'];let publish
 window.AvighnaGitHubBridge={
  starter:()=>({frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter}),
  read:()=>Object.fromEntries(practiceSourceKeys.map(f=>[f,$(f).value])),
- write:files=>{if(busy)return false;for(const f of practiceSourceKeys)$(f).value=files[f];qa=[];uat=[];render();stack();store();return true;},
+ write:files=>{if(busy)return false;for(const f of practiceSourceKeys)$(f).value=files[f];qa=[];uat=[];render();stack();store();vsWorkbench?.sync();return true;},
  publishPreview:async c=>{
   const frame=$('publishedFrame'),status=$('devPublishStatus'),seq=++publishedGeneration;closeFrame(frame);publishedRuntime?.stop();publishedRuntime=null;frame.hidden=true;status.textContent='Loading simulated commit '+(c?.id||'')+'…';
   if(!c){status.textContent='This published practice link does not exist on this device.';return;}
@@ -89,7 +150,7 @@ window.AvighnaGitHubBridge={
  }
 };
 window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace','editor');go('build');return;}if(which==='dashboard'){showTool('workspace','dashboard');go(dashboardPanel);return;}showTool(which);},()=>!busy);
-document.addEventListener('avighna-window-close',e=>{if(e.detail==='browser'){closeFrame($('preview'));window.AvighnaGitHubBridge.stopPreview();}if(e.detail==='mail')closeCompose();});
+document.addEventListener('avighna-window-close',e=>{if(e.detail==='browser'){closeFrame($('preview'));$('scratchPreview').srcdoc='';window.AvighnaGitHubBridge.stopPreview();}if(e.detail==='mail')closeCompose();});
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
 let activeMailFolder='inbox',activeMailItem='';
 const mailPane=(pane)=>{$('devMailbox').dataset.mailPane=pane;};
@@ -201,3 +262,5 @@ $('devSend').onclick=async()=>{
 };
 startOffice($('devScene'),()=>!office.hidden&&$('officeConversation').hidden,{role:'engineering',leadActive:()=>!office.hidden}).catch(()=>{const p=document.createElement('p');p.textContent='3D is unavailable. You can still access the workstation.';p.style.margin='18px';$('devScene').append(p);});
 mailbox();
+
+const vsWorkbench=mountWorkbench({preview:goLive,sourceControl:()=>{window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openBrowserDocument('github-practice');},containers:()=>window.AvighnaWorkstation.launch('devops')});

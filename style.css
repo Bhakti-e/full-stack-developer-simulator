@@ -521,3 +521,20 @@
 #publishedFrame{border:1px solid #6b829d;width:100%;height:max(420px,62vh);background:white}
 #devRepoStatus{min-height:1.5em;color:#add8fc;margin:4px 0}
 @media(max-width:450px){.repo-file-row{font-size:.77rem}.repo-file-row button{font-size:.68rem;max-width:108px}.repo-command-row button{font-size:.75rem}}
+#codeFilePicker.code-file-picker{width:min(685px,calc(100vw - 22px));max-height:calc(100dvh - 22px);box-sizing:border-box;border:1px solid #819cbf;border-radius:9px;margin:auto;padding:0;color:#243b57;background:#f5f8fc;color-scheme:light;box-shadow:0 20px 64px #172e5577;overflow:auto}
+#codeFilePicker::backdrop{background:#17294a8f}
+#codeFileForm>header{display:flex;justify-content:space-between;min-height:43px;height:auto;padding:6px 12px;background:#244e80;color:white}
+#codeFileForm>header strong{font-size:1rem}
+#codeFileForm button{margin:0;color:#254570;background:#edf4fc;border:1px solid #a4bedf;box-shadow:none;padding:4px 8px}
+#codeFileForm>header button{background:none;color:white;border-color:transparent;font-size:1.12rem}
+#codeFileFolders{padding:5px;display:flex;flex-direction:column;gap:3px;background:#edf3fa}
+#codeFileFolders button,#codeFileEntries button{background:transparent;border-color:transparent;text-align:left}
+#codeFileForm :is(#codeFileFolders,#codeFileEntries) button[aria-pressed=true]{background:#d5e8ff;border-color:#9abde8}
+#codeFileEntries{max-height:220px;overflow:auto}
+#codeFileEntries button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,125px);gap:7px;overflow-wrap:anywhere}
+#codeFileEntries p{padding:0 8px;color:#486380;font-size:.86rem}
+#codeFileFields[hidden]{display:none!important}
+#codeFileFields :is(input,select){color:#243b57;background:#fff;font-size:16px}
+#codeFileForm>footer{display:flex;position:static;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:none;color:#36516e;font-size:.8rem}
+#codeFileApply:not(:disabled){background:#195da7;color:white;border-color:#195da7}
+@media(max-width:650px){#codeFileFolders{flex-direction:row;flex-wrap:wrap}#codeFileEntries{max-height:165px}}
