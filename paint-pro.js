@@ -1,15 +1,16 @@
 window.AvighnaPaint = (() => {
+  let reset=()=>{};
   function mount() {
     const panel=document.getElementById('devPaintPanel'), canvas=document.getElementById('devPaint');
     if (!panel || !canvas || panel.dataset.paintReady) return;
     panel.dataset.paintReady='true';
-    const key='avighna-desktop-drawing', w=canvas.width, h=canvas.height;
+    const w=canvas.width, h=canvas.height;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     const tools=[['pencil','✎','Pencil'],['brush','●','Brush'],['eraser','◇','Eraser'],['fill','◕','Fill'],['text','A','Text']];
     const shapes=[['line','╱','Line'],['arrow','➚','Arrow'],['rectangle','▭','Rectangle'],['ellipse','◯','Ellipse'],['triangle','△','Triangle']];
     const palette=['#20242a','#ffffff','#fa444b','#ff8b38','#f4d241','#50ad62','#178d92','#2485e0','#454cc4','#8f41c7','#ec69a0','#925529'];
     const choice=([tool,glyph,label])=>`<button type="button" data-paint-tool="${tool}" title="${label}" aria-label="${label}" aria-pressed="false"><span aria-hidden="true">${glyph}</span><small>${label}</small></button>`;
-    panel.innerHTML=`<div class="pp-menu"><strong>Untitled · Paint</strong><details><summary>File</summary><div><button type="button" data-action="new">New drawing</button><button type="button" data-action="save">Save As · PNG</button></div></details><details><summary>Edit</summary><div><button type="button" data-action="undo">Undo</button><button type="button" data-action="redo">Redo</button></div></details><details><summary>View</summary><div><button type="button" data-action="fit">Fit canvas</button><button type="button" data-action="actual">Actual size</button></div></details></div>
+    panel.innerHTML=`<div class="pp-menu"><strong>Untitled · Paint</strong><details><summary>File</summary><div><button type="button" data-action="new">New drawing</button></div></details><details><summary>Edit</summary><div><button type="button" data-action="undo">Undo</button><button type="button" data-action="redo">Redo</button></div></details><details><summary>View</summary><div><button type="button" data-action="fit">Fit canvas</button><button type="button" data-action="actual">Actual size</button></div></details></div>
       <div class="pp-ribbon" aria-label="Paint tool groups">
         <fieldset><legend>History</legend><button type="button" data-action="undo" title="Undo (Ctrl+Z)">↶<small>Undo</small></button><button type="button" data-action="redo" title="Redo (Ctrl+Y)">↷<small>Redo</small></button></fieldset>
         <fieldset><legend>Tools</legend>${tools.map(choice).join('')}</fieldset>
@@ -19,18 +20,17 @@ window.AvighnaPaint = (() => {
       </div>
       <form class="pp-text" hidden><label>Canvas text <input aria-label="Canvas text" maxlength="100" type="text" placeholder="Type text, then tap the canvas"></label><button type="submit">Apply</button></form>
       <div class="pp-stage"><div class="pp-paper"></div></div>
-      <footer class="pp-status"><span>${w} × ${h} px</span><output aria-live="polite" class="pp-notice">Drawing stays on this device</output><div><button type="button" data-action="minus" aria-label="Zoom out">−</button><button type="button" data-action="fit" class="pp-percent" aria-label="Fit canvas">100%</button><button type="button" data-action="plus" aria-label="Zoom in">+</button></div></footer>`;
+      <footer class="pp-status"><span>${w} × ${h} px</span><output aria-live="polite" class="pp-notice">Sketch for fun · not saved</output><div><button type="button" data-action="minus" aria-label="Zoom out">−</button><button type="button" data-action="fit" class="pp-percent" aria-label="Fit canvas">100%</button><button type="button" data-action="plus" aria-label="Zoom in">+</button></div></footer>`;
     const q=s=>panel.querySelector(s), all=s=>[...panel.querySelectorAll(s)];
     const stage=q('.pp-stage'), sheet=q('.pp-paper'), input=q('.pp-text input'), color=q('input[type="color"]'), size=q('select'), notice=q('.pp-notice');
     sheet.append(canvas);
     const history=[], future=[];
-    let tool='brush', text='', drag, fit=true, zoom=1, loading=false;
+    let tool='brush', text='', drag, fit=true, zoom=1;
     const snapshot=()=>ctx.getImageData(0,0,w,h);
     const restore=frame=>ctx.putImageData(frame,0,0);
     const white=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);};
     const refresh=()=>{for(const b of all('[data-action="undo"]'))b.disabled=!history.length;for(const b of all('[data-action="redo"]'))b.disabled=!future.length;};
-    const save=()=>{try{localStorage.setItem(key,canvas.toDataURL('image/png'));notice.value='Saved on this device';}catch{notice.value='Storage unavailable. Use File → Save As.';}};
-    const commit=before=>{history.push(before);if(history.length>24)history.shift();future.length=0;refresh();save();};
+    const commit=before=>{history.push(before);if(history.length>24)history.shift();future.length=0;refresh();};
     function updateZoom(){
       if(fit&&stage.clientWidth)zoom=Math.min(1,Math.max(.1,(stage.clientWidth-24)/w));
       sheet.style.width=Math.round(w*zoom)+'px';
@@ -49,12 +49,11 @@ window.AvighnaPaint = (() => {
       if(b.dataset.paintTool)select(b.dataset.paintTool);
       if(b.dataset.swatch)color.value=b.dataset.swatch;
       const a=b.dataset.action;
-      if(!a||loading||drag)return;
+      if(!a||drag)return;
       const menu=b.closest('details');if(menu)menu.open=false;
-      if(a==='undo'&&history.length){future.push(snapshot());restore(history.pop());refresh();save();}
-      if(a==='redo'&&future.length){history.push(snapshot());restore(future.pop());refresh();save();}
+      if(a==='undo'&&history.length){future.push(snapshot());restore(history.pop());refresh();}
+      if(a==='redo'&&future.length){history.push(snapshot());restore(future.pop());refresh();}
       if(a==='new'&&confirm('Clear this drawing? You can undo this.')){const before=snapshot();white();commit(before);}
-      if(a==='save'){canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='avighna-drawing.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');}
       if(a==='fit'||a==='actual'||a==='minus'||a==='plus'){fit=a==='fit';zoom=a==='actual'?1:Math.min(3,Math.max(.1,zoom+(a==='minus'?-.15:.15)));updateZoom();}
     });
     q('.pp-text').addEventListener('submit',e=>{e.preventDefault();text=input.value;input.blur();notice.value=text?'Tap the canvas to place your text.':'Enter text first.';});
@@ -85,7 +84,7 @@ window.AvighnaPaint = (() => {
     }
     const free=new Set(['pencil','brush','eraser']);
     canvas.addEventListener('pointerdown',e=>{
-      if(loading||drag||e.button!==0)return;
+      if(drag||e.button!==0)return;
       e.preventDefault();const a=coords(e), before=snapshot();
       if(tool==='fill'){if(fill(...a))commit(before);return;}
       if(tool==='text'){text=input.value.trim();if(!text){input.focus();return;}input.blur();ctx.font=Math.max(18,Number(size.value)*3)+'px system-ui';ctx.textBaseline='top';ctx.fillStyle=color.value;ctx.fillText(text,...a);commit(before);return;}
@@ -106,9 +105,8 @@ window.AvighnaPaint = (() => {
       commit(d.before);
     });
     for(const name of ['pointercancel','lostpointercapture']) canvas.addEventListener(name,e=>{if(drag&&drag.id===e.pointerId){restore(drag.before);drag=null;}});
-    white();
-    try{const saved=localStorage.getItem(key)||'';if(saved.startsWith('data:image/png;base64,')){loading=true;const image=new Image();image.onload=()=>{ctx.drawImage(image,0,0);loading=false;};image.onerror=()=>{loading=false;};image.src=saved;}}catch{}
-    refresh();select('brush');updateZoom();
+    reset=()=>{drag=null;history.length=0;future.length=0;input.value='';text='';fit=true;zoom=1;white();refresh();select('brush');updateZoom();notice.value='Sketch for fun · not saved';};
+    reset();
   }
-  return {mount};
+  return {mount,reset:()=>reset()};
 })();

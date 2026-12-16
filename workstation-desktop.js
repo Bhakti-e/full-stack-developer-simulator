@@ -22,6 +22,7 @@ window.AvighnaWorkstation=(()=>{
  function setStart(open){$('devStartMenu').hidden=!open;$('devStart').setAttribute('aria-expanded',String(open));}
  function renderRunning(app){const list=$('devRunningApps');list.replaceChildren();for(const id of running){const b=document.createElement('button');b.type='button';b.textContent=tools.find(t=>t[0]===id)[1];b.title='Switch to '+b.textContent;b.setAttribute('aria-current',String(id===app));b.onclick=()=>launch(id);list.append(b);}}
  function enter(which,app){
+   if(document.body.dataset.devApp==='paint'&&which!=='paint'){window.AvighnaPaint.reset();running.delete('paint');}
    document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
    $('devPhotos').hidden=which!=='photos';if(which==='files')window.AvighnaWritingApps.refreshExplorer();const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
