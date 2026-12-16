@@ -538,3 +538,10 @@
 #codeFileForm>footer{display:flex;position:static;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:none;color:#36516e;font-size:.8rem}
 #codeFileApply:not(:disabled){background:#195da7;color:white;border-color:#195da7}
 @media(max-width:650px){#codeFileFolders{flex-direction:row;flex-wrap:wrap}#codeFileEntries{max-height:165px}}
+
+#devBrowserPanel.sim-browser #devBrowserResults .sim-reference-blocked{color:#ffe0a3;background:#443b2d;border-left:3px solid #ddb05c;padding:8px 11px}
+#devBrowserPanel.sim-browser .sim-public-reference{margin-top:16px!important;border-top:1px solid #657188!important}
+#devBrowserPanel.sim-browser .sim-public-reference h3{margin:0 0 5px;font-size:1rem}
+#devBrowserPanel.sim-browser #devBrowserResults .sim-public-reference>button{background:#30466a;color:#f0f5ff;border:1px solid #6481ac;border-radius:6px;padding:5px 8px;margin:7px 0;text-decoration:none}
+#devBrowserPanel.sim-browser .sim-public-reference ol{padding-left:19px}
+#devBrowserPanel.sim-browser .sim-public-reference li{padding:4px 0;overflow-wrap:anywhere}

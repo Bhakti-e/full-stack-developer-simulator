@@ -60,7 +60,7 @@ window.AvighnaWorkstation=(()=>{
    const pdfPages={'crs-pdf':['CRS.pdf','crs',3],'srs-pdf':['SRS.pdf','srs',3],'api-pdf':['API Contract.pdf','api-contract',1],release:['Meridian Release Checklist.pdf','release-checklist',1]};
    const docs=[
     {id:'github-practice',title:'GitHub · Training repository',body:'Practice staging, committing, pushing, pulling and review in the simulated Meridian repository.',tags:'github git repository commits commit stage push pull merge pr hosting pages',repo:true},
-    {id:'coach',title:'Work Coach · Simulation',body:'Local ChatGPT-like practice hints for the Full Stack shift. Five free replies per day; no account or payments.',tags:'chatgpt chat gpt ai work coach assistant training help no billing',coach:true},
+    {id:'coach',title:'ChatGPT · Simulation',body:'Scripted Full Stack hints, not ChatGPT or an OpenAI service. Five free practice replies per day; no account or billing.',tags:'chatgpt chat gpt ai work coach assistant chatbot openai training help no billing',coach:true},
     {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
     {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets.',url:'./docs/crs.html',tags:'customer client requirements brief tickets'},
     {id:'srs-pdf',title:'Software Requirements (SRS.pdf)',body:'PDF reading copy of the approved Meridian software requirements.',url:'./docs/SRS.pdf',tags:'software requirements specification srs pdf qa av-101 av-102',pdf:true},
@@ -112,7 +112,7 @@ window.AvighnaWorkstation=(()=>{
    const tab=()=>tabs.find(t=>t.id===current);
    const state=()=>tab().trail[tab().idx];
    const words=s=>s.toLowerCase().match(/[\p{L}\p{N}-]+/gu)||[];
-   const ignore=new Set(['a','the','how','what','do','i','to','about','for','and','can','is','my','it','use','me','please','search','google','get']);
+   const ignore=new Set(['a','the','how','what','do','i','to','about','for','and','can','is','my','it','use','me','please','search','google','get','ask','open']);
    function matches(query){
     const tokens=words(query).filter(w=>!ignore.has(w));if(!tokens.length)return [];
     return docs.filter(d=>tokens.every(t=>words(d.title+' '+d.tags).some(w=>w===t||(t.length>=3&&w.startsWith(t)))));
@@ -157,9 +157,12 @@ window.AvighnaWorkstation=(()=>{
     if(s.type==='home'||s.type==='preview')return;
     if(s.type==='published'){if(shownPublished!==s.id){shownPublished=s.id;repoBridge.publishPreview(repo?.lookup(s.id));}return;}
     if(s.type==='search'){
-      const matched=matches(s.query),heading=document.createElement('h2');heading.textContent='Results for “'+s.query+'”';results.append(heading);
-      if(!matched.length){const tip=document.createElement('p');tip.textContent='No bundled results for this search. Try “requirements”, “API”, “Docker” or “Power BI”. This simulation cannot open websites, sign in, install software or download from search.';results.append(tip);}
-      else matched.forEach(addResult);return;
+      const matched=matches(s.query),reference=window.AvighnaBrowserReference,blocked=reference?.blocked(s.query)??/\b(?:download|install)(?:s|ing)?\b/i.test(s.query),heading=document.createElement('h2');heading.textContent='Results for “'+s.query+'”';results.append(heading);
+      if(blocked){const warning=document.createElement('p');warning.className='sim-reference-blocked';warning.setAttribute('role','status');warning.textContent='Browser downloads and installs are blocked in this simulation. In-game work-file saves and exports are separate.';results.append(warning);}
+      if(!matched.length){const tip=document.createElement('p');tip.textContent='No local results. Try “requirements”, “API”, “Docker”, “ChatGPT” or “GitHub”.';results.append(tip);}
+      else matched.forEach(addResult);
+      if(!blocked&&reference&&typeof reference.offer==='function')reference.offer(results,s.query,()=>ticket===revision&&state()===s);
+      return;
     }
     const d=s.doc;if(d.repo){repo?.render();return;}if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
     if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
