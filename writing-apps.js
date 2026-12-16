@@ -6,7 +6,7 @@ window.AvighnaWritingApps=(()=>{
  function filename(value,fallback){return String(value||fallback).trim().replace(/[^a-z0-9_. -]/gi,'_').slice(0,90).replace(/\.(txt|html)$/i,'')||fallback;}
  function saveAs(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function clean(raw){
-  const parsed=new DOMParser().parseFromString(raw,'text/html'), result=document.createElement('div'), tags=new Set(['P','DIV','BR','H1','H2','H3','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE']);
+  const parsed=new DOMParser().parseFromString(raw,'text/html'), result=document.createElement('div'), tags=new Set(['P','DIV','BR','H1','H2','H3','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','HR']);
   function copy(node,parent){if(node.nodeType===3){parent.append(document.createTextNode(node.textContent));return;}if(node.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','SVG','MATH'].includes(node.tagName))return;
     const el=tags.has(node.tagName)?document.createElement(node.tagName.toLowerCase()):parent;
     if(el!==parent){if(['left','center','right'].includes(node.style.textAlign))el.style.textAlign=node.style.textAlign;parent.append(el);}
@@ -18,13 +18,34 @@ window.AvighnaWritingApps=(()=>{
  function writer(){
   const edit=q('devWriterEdit'), title=q('devWriterName'), status=q('devWriterStatus');
   const commands={bold:['bold'],italic:['italic'],underline:['underline'],bullet:['insertUnorderedList'],ordered:['insertOrderedList'],left:['justifyLeft'],center:['justifyCenter'],right:['justifyRight'],undo:['undo'],redo:['redo']};
-  let range=null, timer;
-  title.value=get('writer-name');
-  edit.innerHTML=clean(get('writer-draft'));
-  const state=(message)=>{status.textContent=message;};
-  function persist(){const saved=set('writer-name',title.value)&&set('writer-draft',clean(edit.innerHTML));state(saved?'Saved on this device':'Could not save locally; export a copy');}
-  const debounce=()=>{clearTimeout(timer);state('Editing…');timer=setTimeout(persist,250);};
+  const margin=q('devWriterMargin'),paper=q('devWriterPaper'),zoom=q('devWriterZoom');
+  const archiveName='writer-library';
+  let range=null,timer,id=get('writer-id'),library=[];
+  try{const parsed=JSON.parse(get(archiveName)||'[]');if(Array.isArray(parsed))library=parsed.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&typeof x.body==='string').slice(0,12);}catch{}
+  const control=(input,value,fallback)=>{input.value=Array.from(input.options).some(x=>x.value===value)?value:fallback;};
+  title.value=get('writer-name');edit.innerHTML=clean(get('writer-draft'));
+  control(margin,get('writer-margin'),'normal');control(paper,get('writer-paper'),'a4');control(zoom,get('writer-zoom'),'1');
+  function count(){const words=edit.innerText.trim().split(/\s+/).filter(Boolean).length;q('devWriterWords').textContent=words+(words===1?' word':' words');}
+  function layout(){edit.dataset.margin=margin.value;edit.dataset.paper=paper.value;edit.style.setProperty('--document-zoom',zoom.value);}
+  function persist(){
+   clearTimeout(timer);const cleanBody=clean(edit.innerHTML);const records=title.value.trim()||edit.textContent.trim()||edit.querySelector('hr');
+   if(records){id=id||crypto.randomUUID();library=[{id,title:title.value,body:cleanBody,margin:margin.value,paper:paper.value},...library.filter(x=>x.id!==id)].slice(0,12);}
+   const saved=[set('writer-name',title.value),set('writer-draft',cleanBody),set('writer-id',id),set('writer-margin',margin.value),set('writer-paper',paper.value),set('writer-zoom',zoom.value),set(archiveName,JSON.stringify(library))].every(Boolean);
+   status.textContent=saved?'Saved on this device':'Could not save locally; export a copy';
+  }
+  function tab(name){const file=name==='file';q('devWriterFileRibbon').hidden=!file;q('devWriterCanvas').hidden=file;q('devWriterFooter').hidden=file;for(const b of document.querySelectorAll('[data-writer-ribbon]'))b.setAttribute('aria-pressed',String(b.dataset.writerRibbon===name));for(const p of document.querySelectorAll('[data-writer-pane]'))p.hidden=p.dataset.writerPane!==name;if(file)backstage('recent');}
+  function backstage(view){
+    q('devWriterExportPanel').hidden=view!=='export';q('devWriterRecentPanel').hidden=view!=='recent';
+    q('devWriterRecent').setAttribute('aria-pressed',String(view==='recent'));q('devWriterSaveAs').setAttribute('aria-pressed',String(view==='export'));
+    const list=q('devWriterRecentList');list.replaceChildren();if(!library.length){list.textContent='No saved documents yet.';return;}
+    for(const record of library){const b=document.createElement('button');b.type='button';b.textContent=record.title||'Untitled document';b.onclick=()=>{persist();id=record.id;title.value=record.title;edit.innerHTML=clean(record.body);control(margin,record.margin,'normal');control(paper,record.paper,'a4');range=null;layout();persist();tab('home');count();edit.focus();};list.append(b);}
+  }
+  const debounce=()=>{clearTimeout(timer);count();status.textContent='Editing…';timer=setTimeout(persist,250);};
   for(const target of [title,edit]){target.addEventListener('input',debounce);target.addEventListener('blur',persist);}
+  for(const control of [paper,margin,zoom])control.onchange=()=>{layout();persist();};
+  for(const b of document.querySelectorAll('[data-writer-ribbon]'))b.onclick=()=>{persist();tab(b.dataset.writerRibbon);};
+  q('devWriterBack').onclick=()=>tab('home');q('devWriterRecent').onclick=()=>backstage('recent');q('devWriterSaveAs').onclick=()=>backstage('export');q('devWriterFileSave').onclick=()=>{persist();tab('home');};
+  layout();count();
   document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&edit.contains(s.anchorNode)&&edit.contains(s.focusNode))range=s.getRangeAt(0).cloneRange();});
   function doFormat(command,value){
    edit.focus();if(range&&edit.contains(range.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(range);}
@@ -35,8 +56,10 @@ window.AvighnaWritingApps=(()=>{
   edit.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));debounce();});
   edit.addEventListener('drop',e=>e.preventDefault());
   q('devWriterSave').onclick=persist;
-  q('devWriterNew').onclick=()=>{if(edit.textContent.trim()&&!confirm('Start a blank document? Export the current draft first if you need to keep it.'))return;title.value='';edit.replaceChildren();range=null;persist();edit.focus();};
+  q('devWriterDivider').onclick=()=>{if(range)range.collapse(false);doFormat('insertHorizontalRule');};
+  q('devWriterNew').onclick=()=>{persist();id='';title.value='';edit.replaceChildren();range=null;persist();tab('home');count();edit.focus();};
   q('devWriterExport').onclick=()=>{persist();const content=clean(edit.innerHTML), name=filename(title.value,'document');const head='<!doctype html><html lang="en"><meta charset="utf-8"><title>AVIGHNA Writer export</title><body>';saveAs(name+'.html',head+content+'</body></html>','text/html;charset=utf-8');};
+  q('devWriterDocx').onclick=()=>{persist();const safe=document.createElement('div');safe.innerHTML=clean(edit.innerHTML);window.AvighnaDocx.download(safe,filename(title.value,'document'),{paper:paper.value==='letter'?'Letter':'A4',margins:margin.value});};
   q('devWriterText').onclick=()=>{persist();saveAs(filename(title.value,'document')+'.txt',edit.innerText,'text/plain;charset=utf-8');};
  }
  function notepad(){

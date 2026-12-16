@@ -108,8 +108,6 @@ $('devBrowser').onclick=()=>window.AvighnaWorkstation.launch('browser');$('devFi
 $('devEditor').onclick=$('devMailFix').onclick=()=>launchCode();
 for(const b of document.querySelectorAll('[data-open-file]'))b.onclick=()=>launchCode(b.dataset.openFile);
 for(const b of document.querySelectorAll('[data-file-app]'))b.onclick=()=>{const id=b.dataset.fileApp;if(id==='photos'){window.AvighnaWorkstation.launch('photos');return;}if(id==='srs'){window.AvighnaWorkstation.launch('writer');window.AvighnaWritingApps.openSrs();}else{window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openBrowserDocument(id==='pdf'?'crs-pdf':'api');}};
-const writerRibbon=$('devWriterFileRibbon'),writerTools=$('devWriterTools');writerRibbon.hidden=true;
-for(const b of document.querySelectorAll('[data-writer-ribbon]'))b.onclick=()=>{const file=b.dataset.writerRibbon==='file';writerRibbon.hidden=!file;writerTools.hidden=file;document.querySelectorAll('[data-writer-ribbon]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};
 const runFromMeera=$('runQA').onclick;
 $('runQA').onclick=openMail;
 for(const button of document.querySelectorAll('[data-go="qa"]'))button.onclick=openMail;
