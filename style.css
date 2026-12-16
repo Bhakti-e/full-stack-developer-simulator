@@ -498,3 +498,26 @@
  .sim-pdf-thumb{width:33px}
  .sim-pdf-scroll{max-height:calc(100dvh - 272px);min-height:min(215px,53dvh)}
 }
+.repo-practice{width:min(100%,970px);margin:0 auto;padding:16px clamp(10px,3vw,32px) 30px;color:#e9f2ff}
+.repo-site-heading,.repo-published>header{display:block;height:auto;min-height:0;padding:8px 0;background:none;border:0;color:#ebf4ff}
+.repo-site-heading h1{font-size:1.6rem;margin:0}
+.repo-site-heading p{font-size:.86rem;color:#bdc8d8;margin:4px 0}
+.repo-site-heading strong{font-size:1.05rem;color:#86bbf8;overflow-wrap:anywhere}
+.repo-practice nav,.repo-command-row,.repo-refs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:9px 0}
+.repo-refs span{padding:3px 8px;border-radius:8px;background:#333e52;color:#dceaff;font:.77rem ui-monospace,monospace}
+.repo-practice button{margin:0;color:#eaf3ff;background:#303c52;border:1px solid #657994;border-radius:6px;padding:5px 9px;box-shadow:none}
+.repo-practice button[aria-pressed=true],.repo-practice button[type=submit]{background:#2e694c;border-color:#70ae92}
+.repo-practice button:disabled{opacity:.45}
+.repo-file-row,.repo-pr{display:grid;grid-template-columns:minmax(90px,1.2fr) minmax(72px,.7fr) auto;gap:6px;align-items:center;padding:8px;border:1px solid #4d5c73;border-radius:5px;margin:5px 0;font-size:.88rem}
+.repo-file-row span,.repo-history span{color:#c5d5ed}
+.repo-file-row button{font-size:.77rem;max-width:170px;white-space:normal}
+.repo-history li{margin:7px 0}.repo-history span{display:block;font:12px ui-monospace,monospace}
+.repo-commit-form{margin-top:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:end}
+.repo-commit-form label{min-width:190px;flex:1;margin:0}
+.repo-commit-form input{display:block;box-sizing:border-box;width:100%;min-width:0;color:#f3f8ff;background:#212b3a;border:1px solid #687e9c;margin:0;padding:5px;font-size:16px}
+.repo-pr{display:block}.repo-pr h3{margin:3px 0}.repo-pr>p{margin:4px 0;overflow-wrap:anywhere}
+.repo-published{max-width:1000px;margin:auto;padding:8px 12px}
+.repo-published>header strong{font-size:1rem}.repo-published>header span{display:block;color:#c9d5e9}
+#publishedFrame{border:1px solid #6b829d;width:100%;height:max(420px,62vh);background:white}
+#devRepoStatus{min-height:1.5em;color:#add8fc;margin:4px 0}
+@media(max-width:450px){.repo-file-row{font-size:.77rem}.repo-file-row button{font-size:.68rem;max-width:108px}.repo-command-row button{font-size:.75rem}}

@@ -10,7 +10,8 @@ window.AvighnaWorkstation=(()=>{
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
   ['docs','Project Docs','Folder: CRS, SRS and API contract PDFs','','#ffcf57'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
-  ['devops','Docker / DevOps','Optional simulated terminal','▧','#82b8e7'],
+  ['devops','Docker Desktop','Containers, images, volumes and builds','','#1686e6'],
+  ['database','Database Workspace','Query the Meridian SQLite practice database','▤','#92b9ed'],
   ['recycle','Recycle Bin','Restore your virtual files','♲','#a2d9e4'],
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
@@ -22,12 +23,15 @@ window.AvighnaWorkstation=(()=>{
   editor:'<path fill="#2888d9" d="M3 14.2 6.2 11l17 13.3v7.1L3 17.8Z"/><path fill="#32a2ef" d="m3 25.8 3.2 3.2 17-13.3V8.6L3 22.2Z"/><path fill="#70c6ff" d="m23.2 8.6 6.3-5.1 7.5 3.6v25.8l-7.5 3.6-6.3-5.1 6.3-3.5V12.1Z"/>',
  };
  function stampIcon(art,id,symbol){
+  if(id==='devops'){
+   const img=document.createElement('img');img.src='./docker-whale.svg';img.alt='';img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';art.style.background='transparent';art.style.borderColor='transparent';art.style.boxShadow='none';art.append(img);return;
+  }
   if(!Object.hasOwn(launcherMarks,id)){art.textContent=symbol;return;}
   art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="100%" height="100%" focusable="false" aria-hidden="true">'+launcherMarks[id]+'</svg>';
   art.style.background='transparent';art.style.borderColor='transparent';art.style.boxShadow='none';
  }
  const $=id=>document.getElementById(id);
- let selected='',lastTap={id:'',at:0},dispatch=()=>{},allowSwitch=()=>true,closeBrowser=()=>{},openBrowserDocument=()=>{},openPreview=()=>{};const running=new Set();
+ let selected='',lastTap={id:'',at:0},dispatch=()=>{},allowSwitch=()=>true,closeBrowser=()=>{},refreshBrowser=()=>{},openBrowserDocument=()=>{},openPreview=()=>{},openRepoLink=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
    if(!allowSwitch()||!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
@@ -37,7 +41,7 @@ window.AvighnaWorkstation=(()=>{
  function enter(which,app){
    document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
-   $('devPhotos').hidden=which!=='photos';$('devRecyclePanel').hidden=which!=='recycle';
+   $('devPhotos').hidden=which!=='photos';if(which==='browser')refreshBrowser();$('devRecyclePanel').hidden=which!=='recycle';
    if(which==='files')window.AvighnaWritingApps.refreshExplorer();if(which==='recycle')window.AvighnaWritingApps.refreshRecycle();
    const label=tools.find(t=>t[0]===app)?.[1];if(label)running.add(app);
    $('devAppWindowTitle').hidden=!label||!document.body.classList.contains('av-workstation');$('devAppWindowLabel').textContent=(label??'')+' / AVIGHNA OS';
@@ -52,8 +56,10 @@ window.AvighnaWorkstation=(()=>{
 
  function mountBrowser(){
    const coach=window.AvighnaWorkCoach.mount();
+   let shownPublished='';const repoBridge=window.AvighnaGitHubBridge,repo=window.AvighnaGitHubPractice.mount($('devGitHubPractice'),repoBridge,{open:id=>go({type:'published',id}),share:link=>repoBridge.share(link)});
    const pdfPages={'crs-pdf':['CRS.pdf','crs',3],'srs-pdf':['SRS.pdf','srs',3],'api-pdf':['API Contract.pdf','api-contract',1],release:['Meridian Release Checklist.pdf','release-checklist',1]};
    const docs=[
+    {id:'github-practice',title:'GitHub · Training repository',body:'Practice staging, committing, pushing, pulling and review in the simulated Meridian repository.',tags:'github git repository commits commit stage push pull merge pr hosting pages',repo:true},
     {id:'coach',title:'Work Coach · Simulation',body:'Local ChatGPT-like practice hints for the Full Stack shift. Five free replies per day; no account or payments.',tags:'chatgpt chat gpt ai work coach assistant training help no billing',coach:true},
     {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
     {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets.',url:'./docs/crs.html',tags:'customer client requirements brief tickets'},
@@ -111,7 +117,7 @@ window.AvighnaWorkstation=(()=>{
     const tokens=words(query).filter(w=>!ignore.has(w));if(!tokens.length)return [];
     return docs.filter(d=>tokens.every(t=>words(d.title+' '+d.tags).some(w=>w===t||(t.length>=3&&w.startsWith(t)))));
    }
-   const title=s=>s.type==='doc'?s.doc.title:s.type==='search'?s.query:s.type==='preview'?'Meridian app':'New tab';
+   const title=s=>s.type==='doc'?s.doc.title:s.type==='search'?s.query:s.type==='preview'?'Meridian app':s.type==='published'?'Published preview':'New tab';
    function go(s){const t=tab();t.trail.splice(t.idx+1);t.trail.push(s);t.idx=t.trail.length-1;render();}
    function newTab(){current=++serial;tabs.push({id:current,trail:[homeEntry()],idx:0});render();q.focus();}
    function closeTab(id){
@@ -126,7 +132,14 @@ window.AvighnaWorkstation=(()=>{
     const add=document.createElement('button');add.type='button';add.id='devBrowserNewTab';add.textContent='+';add.setAttribute('aria-label','New tab');add.onclick=newTab;strip.append(add);
    }
    function hideSuggestions(){suggest.hidden=true;activeSuggestion=-1;q.setAttribute('aria-expanded','false');}
-   function accept(query){const value=String(query).trim().slice(0,140);if(value)go({type:'search',query:value});else go(homeEntry());q.blur();}
+   function accept(query){
+    const value=String(query).trim().slice(0,140);
+    const live=value.match(/^avighna:\/\/preview\/meridian\/([a-f0-9]{8})$/i);
+    const github=/^(?:https?:\/\/)?(?:www\.)?github\.com(?:\/(?:avighna-training(?:\/meridian-service-desk)?\/?)?)?$/i.test(value);
+    if(live)go({type:'published',id:live[1].toLowerCase()});
+    else if(github)go({type:'doc',doc:docs.find(d=>d.repo)});
+    else if(value)go({type:'search',query:value});else go(homeEntry());q.blur();
+   }
    function suggestQuery(){
     const input=q.value.trim(),choices=input?matches(input).slice(0,4).map(d=>({label:d.title,run:()=>go({type:'doc',doc:d})})):docs.slice(0,3).map(d=>({label:d.title,run:()=>go({type:'doc',doc:d})}));
     if(input)choices.unshift({label:'Search locally: '+input,run:()=>accept(input)});
@@ -138,16 +151,17 @@ window.AvighnaWorkstation=(()=>{
    async function render(){
     const ticket=++revision,s=state();drawTabs();hideSuggestions();
     const t=tab();$('devBrowserBack').disabled=t.idx===0;$('devBrowserNext').disabled=t.idx===t.trail.length-1;
-    results.replaceChildren();$('devBrowserPdf').hidden=true;$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
+    results.replaceChildren();$('devGitHubPractice').hidden=!(s.type==='doc'&&s.doc.repo);$('devPublishedPreview').hidden=s.type!=='published';$('devBrowserPdf').hidden=true;$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
     entry.dataset.page=s.type;
-    q.value=s.type==='search'?s.query:s.type==='doc'?'avighna://training/'+s.doc.id:s.type==='preview'?'avighna://local/meridian':'';
+    q.value=s.type==='search'?s.query:s.type==='doc'?(s.doc.repo?'github.com/avighna-training/meridian-service-desk':'avighna://training/'+s.doc.id):s.type==='published'?'avighna://preview/meridian/'+s.id:s.type==='preview'?'avighna://local/meridian':'';
     if(s.type==='home'||s.type==='preview')return;
+    if(s.type==='published'){if(shownPublished!==s.id){shownPublished=s.id;repoBridge.publishPreview(repo?.lookup(s.id));}return;}
     if(s.type==='search'){
       const matched=matches(s.query),heading=document.createElement('h2');heading.textContent='Results for “'+s.query+'”';results.append(heading);
       if(!matched.length){const tip=document.createElement('p');tip.textContent='No bundled results for this search. Try “requirements”, “API”, “Docker” or “Power BI”. This simulation cannot open websites, sign in, install software or download from search.';results.append(tip);}
       else matched.forEach(addResult);return;
     }
-    const d=s.doc;if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
+    const d=s.doc;if(d.repo){repo?.render();return;}if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
     if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
     if(d.pdf){
      const fixture=Object.hasOwn(pdfPages,d.id)?pdfPages[d.id]:null;
@@ -176,8 +190,10 @@ window.AvighnaWorkstation=(()=>{
    $('devBrowserHomeSearch').onsubmit=e=>{e.preventDefault();accept($('devBrowserHomeQuery').value);};
    for(const b of home.querySelectorAll('[data-local-query]'))b.onclick=()=>accept(b.dataset.localQuery);
    openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
+   openRepoLink=link=>{const m=String(link).match(/^avighna:\/\/preview\/meridian\/([a-f0-9]{8})$/);if(m)go({type:'published',id:m[1]});};
    openPreview=()=>{if(state().type!=='preview')go({type:'preview'});};
-   closeBrowser=()=>{current=++serial;tabs.splice(0,tabs.length,{id:current,trail:[homeEntry()],idx:0});$('devBrowserHomeQuery').value='';coach.reset();render();};
+   refreshBrowser=()=>{const s=state();if(s.type==='doc'&&s.doc.repo)repo?.render();};
+   closeBrowser=()=>{shownPublished='';current=++serial;tabs.splice(0,tabs.length,{id:current,trail:[homeEntry()],idx:0});$('devBrowserHomeQuery').value='';coach.reset();render();};
    render();
  }
 
@@ -205,5 +221,5 @@ window.AvighnaWorkstation=(()=>{
    }
    $('devDesktopOpen').addEventListener('click',()=>launch(selected));
  }
- return {mount,enter,activateOffice,launch,openPreview:()=>openPreview(),openBrowserDocument:(id)=>openBrowserDocument(id)};
+ return {mount,enter,activateOffice,launch,openPreview:()=>openPreview(),openBrowserDocument:(id)=>openBrowserDocument(id),openRepoLink:(link)=>openRepoLink(link)};
 })();

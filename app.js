@@ -1,4 +1,6 @@
-import {mountDevOps} from './devops.js?v=1';
+import {mountDevOps} from './devops.js?v=engineeringtools1';
+import {mountDockerDesktop} from './docker-practice.js?v=1';
+import {mountDatabase} from './database-workspace.js?v=1';
 import {schemaStarter,backendStarter,frontStarter,requirements,assignedScore} from './scenario.js?v=sprint2';import {runAPI,score} from './qa.js';
 const $=id=>document.getElementById(id), key='avighna-full-stack-v2';const fields=['notes','prNotes','architecture','frontend','backend','database','deployment','frontendCode','backendCode','schemaCode'];let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{};let qa=saved.qa||[],uat=saved.uat||[],busy=false,active='inbox',history=Array.isArray(saved.history)?saved.history:[];const defaults={frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter};for(const f of fields){if(saved[f]!==undefined||defaults[f]!==undefined)$(f).value=saved[f]??defaults[f];$(f).addEventListener('input',()=>{if(['frontendCode','backendCode','schemaCode','frontend','backend','database','deployment'].includes(f)){qa=[];uat=[];render();}store();stack();})}
 function store(){try{localStorage.setItem(key,JSON.stringify({...Object.fromEntries(fields.map(f=>[f,$(f).value])),qa,uat,active,history}))}catch{}}
@@ -20,11 +22,11 @@ function inLab(){return $('frontend').selectedIndex===0&&$('backend').selectedIn
 function stack(){let lab=inLab();$('stackInfo').textContent=lab?'Lead-approved stack: HTML/CSS/JS + JavaScript request handler + real SQLite (WASM). REST-shaped requests use an in-browser bridge, not a network server.':'External stack selected. Build in your own IDE/runtime; use the real HTTP API checker. External execution and automatic UI scoring are not integrated yet.';$('buildInfo').textContent=$('stackInfo').textContent;$('lab').hidden=!lab;$('external').hidden=lab;for(const b of ['buildRun','runQA'])$(b).disabled=busy||!lab||(b==='buildRun'&&Object.hasOwn(readonlyFiles,activeCode));$('runUAT').disabled=busy||!lab||qa.length!==9||!qa.every(x=>x.pass);for(const f of ['frontend','backend','database','deployment'])$(f).disabled=true;}
 function saveFile(name,text,type='text/plain'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('downloadSource').onclick=()=>saveFile('avighna-workspace.json',JSON.stringify(Object.fromEntries(fields.map(f=>[f,$(f).value])),null,2),'application/json');
-class Runtime{constructor(){this.worker=new Worker('worker.js');this.n=0;this.pending=new Map();this.worker.onmessage=({data:m})=>{const p=this.pending.get(m.id);if(!p)return;clearTimeout(p.timer);this.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.result??m.ok)};this.worker.onerror=e=>this.stop(Error(e.message||'Worker failed'));}send(m){return new Promise((resolve,reject)=>{const id=++this.n;const timer=setTimeout(()=>this.stop(Error('Execution timed out (check loops or network).')),m.kind==='init'?45000:5000);this.pending.set(id,{resolve,reject,timer});this.worker.postMessage({...m,id})})}init(){return this.send({kind:'init',schema:$('schemaCode').value,code:$('backendCode').value})}request(method,path,body){return this.send({kind:'request',method,path,body})}stop(e=Error('Runtime closed')){this.worker.terminate();for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(e)}this.pending.clear()}}
+class Runtime{constructor(){this.worker=new Worker('worker.js');this.n=0;this.pending=new Map();this.worker.onmessage=({data:m})=>{const p=this.pending.get(m.id);if(!p)return;clearTimeout(p.timer);this.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.result??m.ok)};this.worker.onerror=e=>this.stop(Error(e.message||'Worker failed'));}send(m){return new Promise((resolve,reject)=>{const id=++this.n;const timer=setTimeout(()=>this.stop(Error('Execution timed out (check loops or network).')),m.kind==='init'?45000:5000);this.pending.set(id,{resolve,reject,timer});this.worker.postMessage({...m,id})})}init(source){return this.send({kind:'init',schema:source?.schemaCode??$('schemaCode').value,code:source?.backendCode??$('backendCode').value})}request(method,path,body){return this.send({kind:'request',method,path,body})}stop(e=Error('Runtime closed')){this.worker.terminate();for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(e)}this.pending.clear()}}
 const sessions=new Map();let trace=[];function traceRequest(method,path,status){trace.push(method+' '+path+' → '+status);trace=trace.slice(-25);$('trace').textContent=trace.join('\n')}function closeFrame(frame){const old=sessions.get(frame);if(old){old.runtime.stop();sessions.delete(frame)}frame.srcdoc='';}
 function bridge(token){return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><script>(${function(channel){let n=0;const pending=new Map();const wait=ms=>new Promise(r=>setTimeout(r,ms));window.fetch=async function(input,options={}){const u=new URL(typeof input==='string'?input:input.url,'https://avighna.invalid');if(u.origin!=='https://avighna.invalid'||!u.pathname.startsWith('/api/'))throw Error('Only local /api/ requests are supported in browser lab');const id=++n;return new Promise((resolve,reject)=>{const t=setTimeout(()=>{pending.delete(id);reject(Error('API timed out'))},8000);pending.set(id,{resolve,reject,t});let body=options.body;try{if(typeof body==='string')body=JSON.parse(body)}catch{};parent.postMessage({channel,kind:'request',id,method:(options.method||'GET').toUpperCase(),path:u.pathname+u.search,body},'*')})};addEventListener('message',async e=>{if(e.source!==parent||e.data?.channel!==channel)return;const m=e.data;if(m.kind==='response'){const p=pending.get(m.id);if(!p)return;clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error));else p.resolve(new Response(JSON.stringify(m.result.body),{status:m.result.status,headers:{'Content-Type':'application/json'}}));}else if(m.kind==='drive'){try{const $=id=>document.getElementById(id);if(m.step==='create'){for(const id of ['title','description','priority','submitTicket'])if(!$(id))throw Error('Missing UI hook #'+id);$('title').value='Customer UAT ticket';$('description').value='Customer acceptance test';$('priority').value='High';for(const id of ['title','description','priority'])$(id).dispatchEvent(new Event('input',{bubbles:true}));$('submitTicket').click();}else if(m.step==='resolve'){const b=document.querySelector('[data-resolve="'+m.ticketId+'"]');if(!b)throw Error('Missing resolve control data-resolve='+m.ticketId);b.click();}else if(m.step==='all'||m.step==='filter'){if(!$('statusFilter'))throw Error('Missing #statusFilter');$('statusFilter').value=m.step==='all'?'':'Resolved';$('statusFilter').dispatchEvent(new Event('change',{bubbles:true}));}await wait(700);parent.postMessage({channel,kind:'driveResult',id:m.id,text:($('ticketList')?.innerText||'')},'*')}catch(e){parent.postMessage({channel,kind:'driveResult',id:m.id,error:e.message},'*')}}});addEventListener('DOMContentLoaded',()=>parent.postMessage({channel,kind:'ready'},'*'));}.toString()})(${JSON.stringify(token)});<\/script>`}
 window.addEventListener('message',async e=>{for(const [frame,s] of sessions){if(e.source!==frame.contentWindow||e.data?.channel!==s.token)continue;const m=e.data;if(m.kind==='ready')s.ready?.();if(m.kind==='request'){try{const result=await s.runtime.request(m.method,m.path,m.body);traceRequest(m.method,m.path,result.status);e.source.postMessage({channel:s.token,kind:'response',id:m.id,result},'*')}catch(err){e.source.postMessage({channel:s.token,kind:'response',id:m.id,error:err.message},'*')}}if(m.kind==='driveResult'){const p=s.pending.get(m.id);if(p){clearTimeout(p.timer);s.pending.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.text)}}}});
-async function openFrame(frame,runtime){closeFrame(frame);const token=crypto.randomUUID(),s={token,runtime,pending:new Map(),n:0};sessions.set(frame,s);const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Frontend failed to load')),5000);s.ready=()=>{clearTimeout(t);resolve()}});const code=$('frontendCode').value;frame.srcdoc=/<head(?:\s[^>]*)?>/i.test(code)?code.replace(/<head(?:\s[^>]*)?>/i,m=>m+bridge(token)):bridge(token)+code;await ready;return s}
+async function openFrame(frame,runtime,frontendSource){closeFrame(frame);const token=crypto.randomUUID(),s={token,runtime,pending:new Map(),n:0};sessions.set(frame,s);const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Frontend failed to load')),5000);s.ready=()=>{clearTimeout(t);resolve()}});const code=frontendSource??$('frontendCode').value;frame.srcdoc=/<head(?:\s[^>]*)?>/i.test(code)?code.replace(/<head(?:\s[^>]*)?>/i,m=>m+bridge(token)):bridge(token)+code;await ready;return s}
 function drive(frame,step,ticketId){const s=sessions.get(frame);return new Promise((resolve,reject)=>{const id=++s.n,timer=setTimeout(()=>{s.pending.delete(id);reject(Error('Customer interaction timed out'))},5000);s.pending.set(id,{resolve,reject,timer});frame.contentWindow.postMessage({channel:s.token,kind:'drive',id,step,ticketId},'*')})}
 async function task(fn,status){if(busy||!inLab())return;busy=true;for(const f of fields)$(f).disabled=true;stack();try{await fn()}catch(e){$(status).textContent=e.message}finally{busy=false;for(const f of fields)$(f).disabled=false;stack();render();store()}}
 async function runPreview(){if(Object.hasOwn(readonlyFiles,activeCode)){$('buildLog').textContent='This example is read only. Open frontend.html or backend.js to run the Meridian web app.';return;}let opened=false;await task(async()=>{$('buildLog').textContent='Starting SQLite and compiling backend…';trace=[];$('trace').textContent='No requests yet.';const r=new Runtime();try{await r.init();await openFrame($('preview'),r);$('buildLog').textContent='Preview ready. Interact with your actual page; requests route to the local lab backend.';opened=true;}catch(e){if(sessions.get($('preview'))?.runtime===r)closeFrame($('preview'));else r.stop();throw e}},'buildLog');if(opened){window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openPreview();}}
@@ -47,17 +49,47 @@ function showTool(which,app=which){
  if(workApp==='dashboard'&&active!=='build')dashboardPanel=active;
  workApp=app;window.AvighnaWorkstation.enter(which,app);
  $('devopsPanel').hidden=which!=='devops';
+ $('devDatabasePanel').hidden=which!=='database';
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
-mountDevOps();
+const dockerEngine=mountDevOps();
+function dockerMode(lab){
+ $('dockerDesktopView').hidden=lab;
+ $('dockerIncidentLab').hidden=!lab;
+ window.scrollTo(0,0);
+ if(lab)$('opsConfig').focus({preventScroll:true});
+}
+mountDockerDesktop($('dockerDesktopView'),{...dockerEngine,openLab:()=>dockerMode(true)});
+$('dockerBackToDesktop').onclick=()=>dockerMode(false);
+mountDatabase();
 $('devDevOps').onclick=()=>{if(!busy)showTool('devops');};
 function deskOpen(){window.AvighnaEngineeringDesign?.endConversation();office.hidden=true;window.AvighnaWorkstation.activateOffice(true);showTool('desktop');}
 window.AvighnaEngineeringDesign?.bindConversations(deskOpen);
 $('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{if(busy)return;window.AvighnaWorkstation.activateOffice(false);showTool('workspace');office.hidden=false;};
 $('devDesktopHome').onclick=()=>{if(!busy)showTool('desktop');};
+const practiceSourceKeys=['frontendCode','backendCode','schemaCode'];let publishedGeneration=0,publishedRuntime=null,pendingSharedCompose=false;
+window.AvighnaGitHubBridge={
+ starter:()=>({frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter}),
+ read:()=>Object.fromEntries(practiceSourceKeys.map(f=>[f,$(f).value])),
+ write:files=>{if(busy)return false;for(const f of practiceSourceKeys)$(f).value=files[f];qa=[];uat=[];render();stack();store();return true;},
+ publishPreview:async c=>{
+  const frame=$('publishedFrame'),status=$('devPublishStatus'),seq=++publishedGeneration;closeFrame(frame);publishedRuntime?.stop();publishedRuntime=null;frame.hidden=true;status.textContent='Loading simulated commit '+(c?.id||'')+'…';
+  if(!c){status.textContent='This published practice link does not exist on this device.';return;}
+  const r=new Runtime();publishedRuntime=r;
+  try{await r.init(c.files);if(seq!==publishedGeneration){r.stop();return;}await openFrame(frame,r,c.files.frontendCode);if(seq!==publishedGeneration)return;frame.hidden=false;status.textContent='Commit '+c.id+' · opens in this simulator only';}
+  catch(e){r.stop();if(seq===publishedGeneration){frame.hidden=true;status.textContent='Could not run this training snapshot: '+e.message;}}
+ },
+ stopPreview:()=>{publishedGeneration++;publishedRuntime?.stop();publishedRuntime=null;closeFrame($('publishedFrame'));$('publishedFrame').hidden=true;},
+ share:link=>{
+  if(busy||!/^avighna:\/\/preview\/meridian\/[a-f0-9]{8}$/.test(link))return;
+  if(isDraft()&&!confirm('Replace your open simulated draft with this practice preview link?'))return;
+  clearDraft();mail.devTo='meera.qa@avighna.test';mail.devSubject='Meridian practice preview';mail.devBody='Open this simulated preview on this device:\n'+link;
+  for(const id of ['devTo','devSubject','devBody'])$(id).value=mail[id];saveMail();openMail();if(mail.signedIn)openCompose();else{pendingSharedCompose=true;$('devMailStatus').textContent='Open the fictional inbox to finish sharing this preview.';}
+ }
+};
 window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace','editor');go('build');return;}if(which==='dashboard'){showTool('workspace','dashboard');go(dashboardPanel);return;}showTool(which);},()=>!busy);
-document.addEventListener('avighna-window-close',e=>{if(e.detail==='browser')closeFrame($('preview'));if(e.detail==='mail')closeCompose();});
+document.addEventListener('avighna-window-close',e=>{if(e.detail==='browser'){closeFrame($('preview'));window.AvighnaGitHubBridge.stopPreview();}if(e.detail==='mail')closeCompose();});
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
 let activeMailFolder='inbox',activeMailItem='';
 const mailPane=(pane)=>{$('devMailbox').dataset.mailPane=pane;};
@@ -122,6 +154,8 @@ function mailbox(){
    save.type='button';save.textContent='Download '+ref.name;save.onclick=()=>{const copy=window.AvighnaWritingApps.saveBundledMail(ref.id);mail.status=copy?copy.name+(copy.already?' is already in ':' saved to ')+'in-game Downloads.':'Could not save the in-game attachment.';saveMail();mailbox();};group.append(save);readAtt.append(group);
  }
  for(const file of current?.files||[]){const item=document.createElement('p');item.textContent='Sent virtual snapshot: '+file.name;readAtt.append(item);}
+ const sharedLink=current?.body?.match(/(?:^|\s)(avighna:\/\/preview\/meridian\/[a-f0-9]{8})(?:$|\s)/)?.[1];
+ if(sharedLink){const b=document.createElement('button');b.type='button';b.textContent='Open simulated preview';b.onclick=()=>{window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openRepoLink(sharedLink);};readAtt.append(b);}
  if(current?.legacy){const item=document.createElement('p');item.textContent='Previous attachment: '+current.legacy;readAtt.append(item);}
  if(current?.draft){const b=document.createElement('button');b.type='button';b.textContent='Continue draft';b.onclick=openCompose;readAtt.append(b);}
  $('devMailStatus').textContent=mail.status||'';$('devComposeFeedback').textContent=mail.status||'';
@@ -133,7 +167,7 @@ for(const id of ['devTo','devSubject','devBody']){
 }
 $('devAttach').checked=!!mail.attached;
 $('devAttach').onchange=()=>{mail.attached=$('devAttach').checked;saveMail();};
-$('devLogin').onclick=()=>{mail.signedIn=true;saveMail();mailbox();};
+$('devLogin').onclick=()=>{mail.signedIn=true;saveMail();mailbox();if(pendingSharedCompose){pendingSharedCompose=false;openCompose();}};
 function openMail(){
  if(busy)return;
  showTool('mail');mailbox();window.scrollTo(0,0);
