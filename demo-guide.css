@@ -1,0 +1,10 @@
+#fsDemoGuide{box-sizing:border-box;width:min(94vw,560px);max-height:88vh;overflow:auto;background:#f7fafc;border:1px solid #a8b5c5;border-radius:12px;color:#17253a;padding:1rem;font:16px/1.5 system-ui;z-index:50}
+#fsDemoGuide::backdrop{background:#0c1628b3}
+#fsDemoGuide header,#fsDemoGuide footer{display:flex;position:static;justify-content:space-between;gap:.4rem;align-items:center;background:none;color:inherit;padding:0;border:0}
+#fsDemoGuide h2,#fsDemoGuide h3{margin:.3rem 0;color:inherit}
+#fsDemoGuide :is(button,summary),#devDesktop .fg-launch{cursor:pointer;min-height:42px}
+#fsDemoGuide button{border:1px solid #98a7ba;border-radius:7px;background:#e9f1fa;color:#17253a;padding:5px 11px;margin:.25rem;white-space:normal}
+#fsDemoGuide button:focus-visible,.fg-launch:focus-visible{outline:3px solid #3767b5;outline-offset:2px}
+#fsDemoGuide pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:.65rem;background:#e9eef5}
+#devAppWindowTitle .fg-launch{margin-left:auto;min-width:max-content;min-height:27px;padding:3px 8px;color:inherit}
+#devDesktop .fg-launch{margin:.45rem}
