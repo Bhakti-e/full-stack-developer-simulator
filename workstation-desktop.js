@@ -29,23 +29,7 @@ window.AvighnaWorkstation=(()=>{
    if(which==='desktop'){window.AvighnaWritingApps.refreshDesktopFiles();lastTap={id:'',at:0};choose('');}
  }
  function activateOffice(active){document.body.classList.toggle('av-workstation',active);}
- function mountExtras(){
-   const paper=$('devPaint'),c=paper.getContext('2d');
-   const persist=(k,v)=>{try{localStorage.setItem('avighna-desktop-'+k,v)}catch{}};
-   const restore=(k)=>{try{return localStorage.getItem('avighna-desktop-'+k)||''}catch{return ''}};
-   const canvasReset=()=>{c.fillStyle='#fff';c.fillRect(0,0,paper.width,paper.height);};
-   canvasReset();const saved=restore('drawing');
-   if(saved.startsWith('data:image/png;base64,')){const im=new Image();im.onload=()=>c.drawImage(im,0,0);im.src=saved;}
-   const point=e=>{const r=paper.getBoundingClientRect();return [(e.clientX-r.x)*paper.width/r.width,(e.clientY-r.y)*paper.height/r.height]};
-   let down=false;
-   function style(){c.strokeStyle=$('devPaintColor').value;c.lineWidth=Number($('devPaintWidth').value);c.lineCap='round';c.lineJoin='round';}
-   paper.addEventListener('pointerdown',e=>{paper.setPointerCapture(e.pointerId);down=true;const [x,y]=point(e);style();c.beginPath();c.moveTo(x,y);c.lineTo(x+.5,y);c.stroke();});
-   paper.addEventListener('pointermove',e=>{if(!down)return;const [x,y]=point(e);c.lineTo(x,y);c.stroke();});
-   for(const name of ['pointerup','pointercancel','lostpointercapture'])paper.addEventListener(name,()=>{if(down){down=false;persist('drawing',paper.toDataURL('image/png'));}});
-   function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();}
-   $('devPaintExport').onclick=()=>download(paper.toDataURL('image/png'),'avighna-drawing.png');
-   $('devPaintClear').onclick=()=>{if(confirm('Clear this drawing?')){canvasReset();persist('drawing','');}};
- }
+ function mountExtras(){window.AvighnaPaint.mount();}
 
  function mountBrowser(){
    const records=[
