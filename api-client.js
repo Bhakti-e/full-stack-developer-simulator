@@ -8,11 +8,21 @@ const examples={
  resolve:['PATCH','/api/tickets/1',{status:'Resolved'},200],
  unknown:['PATCH','/api/tickets/999999',{status:'Resolved'},404]
 };
+const contract=[
+ ['health','Health check','Returns a JSON object with ok: true.'],
+ ['list','List tickets','Returns an array of tickets. The optional status query parameter accepts Open or Resolved.'],
+ ['filter','Filter by status','Returns only resolved tickets. With no resolved tickets the response should be an empty array.'],
+ ['create','Create ticket','Send a title (1–100 characters after trimming), description (1–500), and priority (Normal or High). The saved record has a numeric id and starts Open.'],
+ ['blank','Reject invalid ticket','A whitespace-only title is invalid. The API should return a JSON error and leave the database unchanged.'],
+ ['resolve','Resolve ticket','Replace the ticket ID in the path with an existing ticket ID. Send status: Resolved. The API should return the updated ticket.'],
+ ['unknown','Handle missing ticket','An ID that does not exist should return a JSON error, not create a record.']
+];
 const statusNames={200:'OK',201:'Created',400:'Bad Request',404:'Not Found',405:'Method Not Allowed',500:'Internal Server Error'};
 export function mountApiClient(root,{start,readSource}){
  const $=id=>root.querySelector('#ac-'+id);
  const {method,path,body}=Object.fromEntries(['method','path','body'].map(k=>[k,$(k)]));
  const history=[];
+ let contractReturn=null;
  let runner=null, snapshot=null, active=false, expected=null, exampleDraft=null, latestId=null;
  const stale=()=>!!snapshot&&Object.keys(snapshot).some(k=>snapshot[k]!==readSource()[k]);
  const access=()=>{$('sync').textContent=stale()?'Backend changed. Reload it before sending to start a fresh practice database.':'Uses your current backend with its own temporary SQLite database.';};
@@ -34,12 +44,28 @@ export function mountApiClient(root,{start,readSource}){
    const li=document.createElement('li');li.append(button);list.append(li);
   }
  }
- $('example').onchange=()=>{
-  const key=$('example').value;expected=null;exampleDraft=null;
+ function loadExample(key){
+  expected=null;exampleDraft=null;
   if(!Object.hasOwn(examples,key))return;
+  $('example').value=key;
   const [m,p,json,code]=examples[key];fill(m,key==='resolve'&&latestId!==null?'/api/tickets/'+latestId:p,json);
   expected=code;exampleDraft=[method.value,path.value,body.value];
- };
+ }
+ $('example').onchange=()=>loadExample($('example').value);
+ for(const [key,title,description] of contract){
+  const [m,p,json,code]=examples[key],card=document.createElement('details');
+  const label=document.createElement('summary'), route=document.createElement('code'), note=document.createElement('p'), expect=document.createElement('p'), tryIt=document.createElement('button');
+  route.textContent=m+' '+(key==='resolve'?'/api/tickets/{id}':p);
+  label.append(route,document.createTextNode(' · '+title));note.textContent=description;
+  expect.textContent='Expected: '+code+' '+statusNames[code];
+  tryIt.type='button';tryIt.textContent='Load '+title+' request';
+  tryIt.onclick=()=>{contractReturn=tryIt;loadExample(key);path.focus();};
+  card.append(label,note,expect);
+  if(json!==undefined){const snippet=document.createElement('pre');snippet.textContent=format(json);card.append(snippet);}
+  card.append(tryIt);$('endpoints').append(card);
+ }
+ $('back-to-contract').onclick=()=>{const element=contractReturn??$('contract');if(element=== $('contract'))element.open=true;(contractReturn??element.querySelector('summary')).focus();};
+
  method.onchange=writeMode;
  $('reload').onclick=()=>{
   if(active)return;

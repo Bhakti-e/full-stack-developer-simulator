@@ -1,4 +1,4 @@
-import {mountApiClient} from './api-client.js?v=1';
+import {mountApiClient} from './api-client.js?v=contract1';
 import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=1';
 import {localPage} from './editor-preview.js?v=prototype1';

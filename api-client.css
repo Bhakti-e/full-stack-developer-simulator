@@ -29,3 +29,9 @@
 #devApiClient li{padding:3px 0}
 #devApiClient li button{text-align:left;overflow-wrap:anywhere}
 @media(max-width:680px){#devApiClient .ac-grid{grid-template-columns:minmax(0,1fr)}}
+
+#devApiClient .ac-contract{margin-top:14px}
+#devApiClient summary{cursor:pointer;font-weight:700;overflow-wrap:anywhere;padding:8px 0}
+#devApiClient #ac-endpoints details{padding:4px 10px;border-top:1px solid #e1e7f0}
+#devApiClient #ac-endpoints code{color:#81300e}
+#devApiClient #ac-endpoints button{margin:8px 0}
