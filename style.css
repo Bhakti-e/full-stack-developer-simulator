@@ -254,3 +254,37 @@
  .writer-backstage>nav button{font-size:.76rem;min-height:36px;padding:4px 7px}
  .writer-status-bar{padding-inline:6px;gap:6px;font-size:.68rem}
 }
+#devWriterPicker{width:min(680px,calc(100vw - 22px));max-height:calc(100dvh - 22px);box-sizing:border-box;margin:auto;border:1px solid #7d99bb;border-radius:10px;padding:0;background:#f6f8fc;color:#24364c;box-shadow:0 18px 80px #152a5877;overflow:auto}
+#devWriterPicker::backdrop{background:#101c3f92}
+#devPickerForm>header{background:#224f8b;color:white;padding:8px 13px;display:flex;justify-content:space-between;align-items:center}
+#devPickerClose{color:white;background:transparent;border:0;box-shadow:none;padding:2px 7px;margin:0;min-height:30px}
+.picker-path{margin:8px 12px;border:1px solid #b9c9dc;border-radius:5px;background:#fff;padding:7px 10px;display:flex;gap:8px;font-size:.88rem}
+.picker-window{display:grid;grid-template-columns:145px minmax(0,1fr);margin:0 12px;border:1px solid #c4d0df;min-height:170px;background:#fff}
+#devPickerFolders{background:#eef2f7;padding:4px;min-width:0}
+#devPickerFolders>button,#devExplorerFolders>button{display:block;width:100%;text-align:left;margin:2px 0;min-height:34px;padding:5px 7px;border:1px solid transparent;box-shadow:none;background:transparent;color:#233b5b;font-size:.85rem}
+#devPickerFolders>button[aria-pressed=true],#devExplorerFolders>button[aria-pressed=true]{background:#d5e7ff;border-color:#aac9ef}
+.picker-list-head,#devPickerEntries>button{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,120px);gap:9px;text-align:left;width:100%;padding:7px 10px}
+.picker-list-head{background:#f7f9fc;color:#516882;font-size:.8rem;border-bottom:1px solid #c4d0df}
+#devPickerEntries{max-height:190px;overflow:auto}#devPickerEntries>button{margin:0;border:0;border-radius:0;box-shadow:none;background:#fff;min-height:33px}
+#devPickerEntries>button:hover{background:#e4efff}#devPickerEntries>button span{overflow-wrap:anywhere}
+#devPickerEntries>p,#devExplorerEntries>p{margin:10px;color:#516882;font-size:.85rem}
+.picker-fields{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center;gap:6px 9px;padding:11px 12px 4px}
+.picker-fields label,.picker-fields :is(input,select){font-size:.87rem;margin:0}.picker-fields :is(input,select){width:100%;min-width:0;min-height:35px;box-sizing:border-box}
+#devPickerNotice{margin:6px 12px;color:#526984;font-size:.78rem}
+.picker-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:4px 12px 10px}
+.picker-actions span{flex:1;color:#872d34;font-size:.8rem}.picker-actions button[type=submit]{background:#245795;color:#fff}
+.explorer-virtual{margin-top:18px;padding-top:9px;border-top:1px solid #c4d0df}#devExplorerBreadcrumb{color:#425674;font-size:.85rem;margin-bottom:6px}
+@media(max-width:650px){
+ .explorer-window>aside{display:block;padding:0 8px;font-size:0}.explorer-window>aside strong{display:none}#devExplorerFolders{display:flex;gap:4px}#devExplorerFolders>button{width:auto}
+ .picker-window{grid-template-columns:1fr;min-height:125px}#devPickerFolders{display:flex;gap:3px;padding:4px}#devPickerFolders>button{width:auto;padding:5px 6px}
+ #devPickerEntries{max-height:120px}.picker-fields{grid-template-columns:78px minmax(0,1fr);gap:4px 7px}.picker-fields :is(input,select){font-size:16px}
+}
+#devDesktopFiles[hidden]{display:none!important}
+.desktop-saved-files{margin-top:7px}
+#devDesktopFiles .desktop-document{min-width:0}
+#devDesktopFiles .desktop-document strong{overflow-wrap:anywhere}
+.desktop-art.writer-icon-art{color:#fff;background:#245ba5;border:1px solid #7abbef;font-weight:750}
+.desktop-art.desktop-document-art{position:relative;background:#fff;color:#275ca0;font-weight:750;border-radius:3px 9px 3px 3px}
+.desktop-art.desktop-document-art::after{content:"";position:absolute;right:1px;top:1px;border:5px solid transparent;border-top-color:#b5d4fa;border-right-color:#b5d4fa}
+#devWriterDraft .writer-app-bar{grid-template-columns:122px minmax(0,390px) 122px}
+@media(max-width:610px){#devWriterDraft .writer-app-bar{grid-template-columns:34px minmax(0,1fr) 78px}#devWriterDraft .writer-app-bar>span{font-size:.64rem;line-height:1.1}}

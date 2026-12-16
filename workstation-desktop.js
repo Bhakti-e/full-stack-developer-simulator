@@ -6,7 +6,7 @@ window.AvighnaWorkstation=(()=>{
   ['photos','Photos','View the bundled training screenshot','▧','#f7b975'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
-  ['writer','Writer','Formatted document editor','▤','#b1d0ff'],
+  ['writer','MS Word','Simulated document editor','W','#3e79c9'],
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
   ['docs','Project Docs','CRS, SRS and API contract','▥','#b4d8e9'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
@@ -24,9 +24,9 @@ window.AvighnaWorkstation=(()=>{
  function enter(which,app){
    document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
-   $('devPhotos').hidden=which!=='photos';const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
+   $('devPhotos').hidden=which!=='photos';if(which==='files')window.AvighnaWritingApps.refreshExplorer();const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
    const bar=$('devDesktopHome');bar.setAttribute('aria-current',which==='desktop'?'page':'false');
-   if(which==='desktop'){lastTap={id:'',at:0};choose('');}
+   if(which==='desktop'){window.AvighnaWritingApps.refreshDesktopFiles();lastTap={id:'',at:0};choose('');}
  }
  function activateOffice(active){document.body.classList.toggle('av-workstation',active);}
  function mountExtras(){
@@ -93,7 +93,7 @@ window.AvighnaWorkstation=(()=>{
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
    for(const [id,title,desc,symbol,color] of tools){
     const button=document.createElement('button');button.type='button';button.className='desktop-icon';button.dataset.app=id;button.setAttribute('aria-pressed','false');
-    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':'');art.textContent=symbol;art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
+    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':id==='writer'?' writer-icon-art':'');art.textContent=symbol;art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
     const label=document.createElement('strong');label.textContent=title;
     const body=document.createElement('span');body.textContent=desc;
     button.title=desc;button.setAttribute('aria-label',title);button.append(art,label,body);icons.append(button);
