@@ -1,0 +1,15 @@
+.fj-shell{background:#f7f6f8;color:#21182e;padding:10px;display:grid;gap:8px;min-width:0;width:100%;box-sizing:border-box}
+.fj-shell .fj-head{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:white;color:#2d2038;border:0;padding:8px;margin:0}
+.fj-shell .fj-head strong{color:#563493}
+.fd-shell .fj-shell button,.fj-shell input{font:inherit;min-height:38px;max-width:100%;color:#28173c;background:white;border:1px solid #d6cbe3;border-radius:8px;padding:5px 9px;box-sizing:border-box}
+.fd-shell .fj-shell button{cursor:pointer}.fd-shell .fj-shell button:hover,.fd-shell .fj-shell button[aria-pressed=true]{border-color:#7948c4;background:#eee3ff}.fj-head button:last-child{background:#6938b7;color:white}
+.fj-scroll{height:clamp(240px,43vh,495px);overflow:auto;position:relative;border:1px solid #d3ccdb;border-radius:9px;background:#fff}
+.fj-stage{width:850px;height:620px;position:relative;background:radial-gradient(circle,#d7d0df 1px,transparent 1.3px) 0 0/16px 16px #fcfbfe}
+.fj-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.fj-links path{stroke:#7653a2;stroke-width:2.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fd-shell .fj-shell .fj-node{position:absolute;width:144px;height:84px;touch-action:none;cursor:grab;overflow:hidden;border:2px solid #ab8bd8;background:#f4ebff;font-size:13px;line-height:1.25;user-select:none}
+.fd-shell .fj-shell .fj-node span{overflow-wrap:anywhere;white-space:normal}.fj-shell .fj-decision{border:0;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#ddcbfa;padding:3px 27px}
+.fj-shell .fj-sticky{background:#fff0a6;border-color:#e5d28b;border-radius:2px;box-shadow:0 3px 7px #5947162c}
+.fd-shell .fj-shell .fj-node[aria-pressed=true]{border-color:#712fd0;background:#d9befc;box-shadow:0 0 0 2px #712fd0}
+.fj-toolbar{width:max-content;max-width:100%;justify-self:center;display:flex;justify-content:center;flex-wrap:wrap;gap:3px;background:#fff;border-radius:12px;padding:5px;box-shadow:0 3px 12px #35244325}
+.fj-feedback{color:#574469;font-size:13px}.fj-dialog{color:#241636;background:white;border:1px solid #d6cbe3;border-radius:9px;padding:14px}.fj-recent{display:grid;gap:5px;margin-bottom:8px}
+@media(max-width:700px){.fd-shell .fj-shell button,.fj-shell input{min-height:42px}.fd-shell .fj-shell .fj-node{min-height:0}.fj-toolbar{font-size:12px}.fj-scroll{height:38vh}}

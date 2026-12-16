@@ -6,12 +6,14 @@ window.AvighnaWorkstation=(()=>{
   ['photos','Photos','View the bundled training screenshot','▧','#f7b975'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
+  ['powerpoint','PowerPoint','Create and present practice slides','P','#d86747'],
   ['writer','MS Word','Simulated document editor','W','#3e79c9'],
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
   ['docs','Project Docs','Folder: CRS, SRS and API contract PDFs','','#ffcf57'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
   ['devops','Docker Desktop','Containers, images, volumes and builds','','#1686e6'],
   ['database','Database Workspace','Query the Meridian SQLite practice database','▤','#92b9ed'],
+  ['illustrator','Illustrator Practice','Draw and export vector artwork','Ai','#743100'],
   ['recycle','Recycle Bin','Restore your virtual files','♲','#a2d9e4'],
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
@@ -41,6 +43,7 @@ window.AvighnaWorkstation=(()=>{
  function enter(which,app){
    document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
+   $('devPowerPoint').hidden=which!=='powerpoint';
    $('devPhotos').hidden=which!=='photos';if(which==='browser')refreshBrowser();$('devRecyclePanel').hidden=which!=='recycle';
    if(which==='files')window.AvighnaWritingApps.refreshExplorer();if(which==='recycle')window.AvighnaWritingApps.refreshRecycle();
    const label=tools.find(t=>t[0]===app)?.[1];if(label)running.add(app);
@@ -56,9 +59,11 @@ window.AvighnaWorkstation=(()=>{
 
  function mountBrowser(){
    const coach=window.AvighnaWorkCoach.mount();
+   const figma=window.AvighnaFigmaPractice.mount($('devFigmaPractice'),{openEditor:()=>launch('editor')});
    let shownPublished='';const repoBridge=window.AvighnaGitHubBridge,repo=window.AvighnaGitHubPractice.mount($('devGitHubPractice'),repoBridge,{open:id=>go({type:'published',id}),share:link=>repoBridge.share(link)});
    const pdfPages={'crs-pdf':['CRS.pdf','crs',3],'srs-pdf':['SRS.pdf','srs',3],'api-pdf':['API Contract.pdf','api-contract',1],release:['Meridian Release Checklist.pdf','release-checklist',1]};
    const docs=[
+    {id:'figma-practice',title:'Figma · Design Practice',body:'Open the fictional Meridian wireframe, edit layers and inspect layout measurements. Local simulation; no real Figma sign-in or sharing.',tags:'figma design practice ux ui wireframe handoff prototype inspector',figma:true},
     {id:'github-practice',title:'GitHub · Training repository',body:'Practice staging, committing, pushing, pulling and review in the simulated Meridian repository.',tags:'github git repository commits commit stage push pull merge pr hosting pages',repo:true},
     {id:'coach',title:'ChatGPT · Simulation',body:'Scripted Full Stack hints, not ChatGPT or an OpenAI service. Five free practice replies per day; no account or billing.',tags:'chatgpt chat gpt ai work coach assistant chatbot openai training help no billing',coach:true},
     {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
@@ -136,7 +141,9 @@ window.AvighnaWorkstation=(()=>{
     const value=String(query).trim().slice(0,140);
     const live=value.match(/^avighna:\/\/preview\/meridian\/([a-f0-9]{8})$/i);
     const github=/^(?:https?:\/\/)?(?:www\.)?github\.com(?:\/(?:avighna-training(?:\/meridian-service-desk)?\/?)?)?$/i.test(value);
-    if(live)go({type:'published',id:live[1].toLowerCase()});
+    const design=/^(?:(?:https?:\/\/)?(?:www\.)?figma\.com\/?|avighna:\/\/training\/figma-practice)$/i.test(value);
+    if(design)go({type:'doc',doc:docs.find(d=>d.figma)});
+    else if(live)go({type:'published',id:live[1].toLowerCase()});
     else if(github)go({type:'doc',doc:docs.find(d=>d.repo)});
     else if(value)go({type:'search',query:value});else go(homeEntry());q.blur();
    }
@@ -151,7 +158,7 @@ window.AvighnaWorkstation=(()=>{
    async function render(){
     const ticket=++revision,s=state();drawTabs();hideSuggestions();
     const t=tab();$('devBrowserBack').disabled=t.idx===0;$('devBrowserNext').disabled=t.idx===t.trail.length-1;
-    results.replaceChildren();$('devGitHubPractice').hidden=!(s.type==='doc'&&s.doc.repo);$('devPublishedPreview').hidden=s.type!=='published';$('devBrowserPdf').hidden=true;$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
+    results.replaceChildren();$('devFigmaPractice').hidden=!(s.type==='doc'&&s.doc.figma);$('devGitHubPractice').hidden=!(s.type==='doc'&&s.doc.repo);$('devPublishedPreview').hidden=s.type!=='published';$('devBrowserPdf').hidden=true;$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
     entry.dataset.page=s.type;
     q.value=s.type==='search'?s.query:s.type==='doc'?(s.doc.repo?'github.com/avighna-training/meridian-service-desk':'avighna://training/'+s.doc.id):s.type==='published'?'avighna://preview/meridian/'+s.id:s.type==='preview'?'avighna://local/meridian':'';
     if(s.type==='home'||s.type==='preview')return;
@@ -161,10 +168,10 @@ window.AvighnaWorkstation=(()=>{
       if(blocked){const warning=document.createElement('p');warning.className='sim-reference-blocked';warning.setAttribute('role','status');warning.textContent='Browser downloads and installs are blocked in this simulation. In-game work-file saves and exports are separate.';results.append(warning);}
       if(!matched.length){const tip=document.createElement('p');tip.textContent='No local results. Try “requirements”, “API”, “Docker”, “ChatGPT” or “GitHub”.';results.append(tip);}
       else matched.forEach(addResult);
-      if(!blocked&&reference&&typeof reference.offer==='function')reference.offer(results,s.query,()=>ticket===revision&&state()===s);
+      if(!blocked&&!matched.some(d=>d.figma)&&reference&&typeof reference.offer==='function')reference.offer(results,s.query,()=>ticket===revision&&state()===s);
       return;
     }
-    const d=s.doc;if(d.repo){repo?.render();return;}if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
+    const d=s.doc;if(d.figma){figma?.render();return;}if(d.repo){repo?.render();return;}if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
     if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
     if(d.pdf){
      const fixture=Object.hasOwn(pdfPages,d.id)?pdfPages[d.id]:null;

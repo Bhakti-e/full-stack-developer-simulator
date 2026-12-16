@@ -23,7 +23,7 @@ window.AvighnaWritingApps=(()=>{
  }
  const folders=['Desktop','Documents','Downloads'];
  const codeTypes={js:'JavaScript source',mjs:'JavaScript source',cjs:'JavaScript source',jsx:'JSX source',tsx:'TSX source',java:'Java source',cc:'C++ source',hpp:'C++ header',html:'HTML source',css:'CSS source',py:'Python source',c:'C source',h:'C header',cpp:'C++ source',sql:'SQL source',json:'JSON source',ts:'TypeScript source',md:'Markdown source',xml:'XML source',yaml:'YAML source',yml:'YAML source',sh:'Shell source'};
- const types={...codeTypes,docx:'Word document',html:'HTML document',txt:'Plain text',pdf:'PDF document',png:'PNG image'};
+ const types={...codeTypes,docx:'Word document',html:'HTML document',txt:'Plain text',pdf:'PDF document',png:'PNG image',pptx:'PowerPoint presentation'};
  const fileType=f=>f.kind==='code'?(codeTypes[f.format]||'Source file'):types[f.format];
  const virtualKey='writer-virtual-files';
  function allVirtualFiles(){try{const data=JSON.parse(get(virtualKey)||'[]');return Array.isArray(data)?data.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string'&&typeof f.body==='string'&&folders.includes(f.folder)&&Object.hasOwn(types,f.format)):[];}catch{return [];}}
@@ -64,6 +64,7 @@ window.AvighnaWritingApps=(()=>{
  }
  function launchVirtual(file){
   const os=window.AvighnaWorkstation;
+  if(file.kind==='presentation'&&file.format==='pptx'){os.launch('powerpoint');return window.AvighnaPowerPoint.open(file.id);}
   if(file.kind==='code'&&Object.hasOwn(codeTypes,file.format))return window.AvighnaCodeFiles?.open(file.id)??false;
   if(file.resource==='crs-pdf'&&file.format==='pdf'){os.launch('browser');os.openBrowserDocument('crs-pdf');return true;}
   if(file.resource==='srs-docx'&&file.format==='docx'){os.launch('writer');openSrs();return true;}
@@ -109,7 +110,7 @@ window.AvighnaWritingApps=(()=>{
   const files=virtualFiles().filter(x=>x.folder==='Desktop');area.hidden=files.length===0;if(!files.some(f=>f.id===desktopSelected))desktopSelected='';
   for(const file of files){const tile=document.createElement('div'),button=document.createElement('button'),art=document.createElement('span'),label=document.createElement('strong');
    tile.className='desktop-document-tile';button.type='button';button.className='desktop-icon desktop-document';button.draggable=true;button.setAttribute('aria-label','Open '+fileLabel(file));
-   art.className='desktop-art desktop-document-art';art.setAttribute('aria-hidden','true');art.textContent=file.kind==='note'?'≡':file.format==='docx'?'W':file.format.toUpperCase();label.textContent=fileLabel(file);button.append(art,label);button.onclick=()=>launchVirtual(file);
+   art.className='desktop-art desktop-document-art';art.setAttribute('aria-hidden','true');art.textContent=file.kind==='note'?'≡':file.format==='docx'?'W':file.format==='pptx'?'P':file.format.toUpperCase();label.textContent=fileLabel(file);button.append(art,label);button.onclick=()=>launchVirtual(file);
    button.ondragstart=e=>{if(!e.dataTransfer)return;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-avighna-virtual-file',file.id);};
    button.oncontextmenu=e=>{e.preventDefault();const check=tile.querySelector('input[data-ref]');check.checked=true;check.dispatchEvent(new Event('change'));check.focus();};
    tile.append(button,selectControl(file,'desktop'));area.append(tile);}
@@ -462,5 +463,14 @@ window.AvighnaWritingApps=(()=>{
   };
  }
  function openSrs(){q('devWriterDraft').hidden=true;q('devWriterImported').hidden=false;q('devWriterSrsFrame').src='./docs/srs.html';}
- return {openSrs,requestWriterClose:done=>requestWriterClose(done),codeList,codeRead,codeEntry,codeWrite,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
+ function presentationFiles(){return virtualFiles().filter(f=>f.kind==='presentation'&&f.format==='pptx');}
+ function savePresentation(folder,name,body,id){
+   if(!folders.includes(folder)||!name||name.length>85||knownName(name)!==name||typeof body!=='string'||body.length>50000)return null;
+   const prior=presentationFiles().find(f=>f.id===id);
+   if(presentationFiles().some(f=>f.folder===folder&&f.name.toLowerCase()===name.toLowerCase()&&f.id!==prior?.id))return null;
+   const file={id:prior?.id||crypto.randomUUID(),folder,name,body,kind:'presentation',format:'pptx'};
+   if(!writeVirtual(file))return null;
+   refreshExplorer();refreshDesktopFiles();return file;
+ }
+ return {presentationFiles,savePresentation,openSrs,requestWriterClose:done=>requestWriterClose(done),codeList,codeRead,codeEntry,codeWrite,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
 })();

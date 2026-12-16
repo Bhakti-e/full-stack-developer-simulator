@@ -1,5 +1,6 @@
+import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=1';
-import {localPage} from './editor-preview.js?v=1';
+import {localPage} from './editor-preview.js?v=prototype1';
 import {mountDevOps} from './devops.js?v=engineeringtools1';
 import {mountDockerDesktop} from './docker-practice.js?v=1';
 import {mountDatabase} from './database-workspace.js?v=1';
@@ -110,11 +111,13 @@ function showTool(which,app=which){
  if(workApp==='dashboard'&&active!=='build')dashboardPanel=active;
  workApp=app;window.AvighnaWorkstation.enter(which,app);
  $('devopsPanel').hidden=which!=='devops';
+ $('devIllustrator').hidden=which!=='illustrator';
  $('devDatabasePanel').hidden=which!=='database';
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
 const dockerEngine=mountDevOps();
+mountIllustrator();
 function dockerMode(lab){
  $('dockerDesktopView').hidden=lab;
  $('dockerIncidentLab').hidden=!lab;

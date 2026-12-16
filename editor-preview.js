@@ -20,6 +20,15 @@ export function localPage(source,getCSS){
   if(out!==parent){
    for(const attr of node.attributes){
     if(copyAttrs.has(attr.name)||attr.name==='style')out.setAttribute(attr.name,attr.value);
+    // srcdoc resolves ordinary relative URLs against the containing page. Keep
+    // only plain, same-document fragments and explicitly target this srcdoc.
+    if(attr.name==='href'&&node.localName==='a'&&/^#[A-Za-z][A-Za-z0-9_-]{0,64}$/.test(attr.value))out.setAttribute('href','about:srcdoc'+attr.value);
+    // srcdoc resolves ordinary relative URLs against the containing page. Keep
+    // only plain, same-document fragments and explicitly target this srcdoc.
+    if(attr.name==='href'&&node.localName==='a'&&/^#[A-Za-z][A-Za-z0-9_-]{0,64}$/.test(attr.value))out.setAttribute('href','about:srcdoc'+attr.value);
+    // srcdoc resolves ordinary relative URLs against the containing page. Keep
+    // only plain, same-document fragments and explicitly target this srcdoc.
+    if(attr.name==='href'&&node.localName==='a'&&/^#[A-Za-z][A-Za-z0-9_-]{0,64}$/.test(attr.value))out.setAttribute('href','about:srcdoc'+attr.value);
     if(attr.name==='src'&&node.localName==='img'&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z\d+/=]+$/i.test(attr.value))out.setAttribute('src',attr.value);
    }
    parent.append(out);

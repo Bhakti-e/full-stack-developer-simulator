@@ -1,0 +1,33 @@
+#devIllustrator{margin:12px auto;width:min(1150px,calc(100% - 18px));min-width:0;background:#292929;color:#eee;border:1px solid #4f4f4f;border-radius:9px;overflow:hidden;font:14px/1.45 system-ui,sans-serif}
+#devIllustrator[hidden]{display:none!important}
+#devIllustrator .iv-title,#devIllustrator .iv-file,#devIllustrator .iv-status{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;background:#222}
+#devIllustrator .iv-title b{background:#351800;color:#ff9a2c;padding:4px 7px;border:1px solid #bd5c17;border-radius:3px;font-weight:700}
+#devIllustrator .iv-title span{color:#cbcbcb;margin-left:auto}
+#devIllustrator .iv-file{border-block:1px solid #555}
+#devIllustrator .iv-file strong{font-size:13px;overflow-wrap:anywhere}
+#devIllustrator .iv-body{display:grid;grid-template-columns:100px minmax(0,1fr) 225px}
+#devIllustrator .iv-tools,#devIllustrator .iv-side{background:#333;padding:8px;min-width:0}
+#devIllustrator .iv-tools{display:flex;flex-direction:column;gap:5px}
+#devIllustrator .iv-stage{background:#545454;padding:clamp(8px,3vw,30px);display:grid;align-content:center;min-width:0}
+#devIllustrator #iv-board{display:block;width:100%;background:#fff;box-shadow:0 3px 12px #18181866;touch-action:none;user-select:none}
+#devIllustrator #iv-board:not([data-tool=select]){cursor:crosshair}
+#devIllustrator button{padding:5px 8px;color:#eee;background:#383838;border:1px solid #656565;border-radius:4px;touch-action:manipulation;min-height:35px;font:inherit;margin:0}
+#devIllustrator button:focus-visible{outline:2px solid #fdad70;outline-offset:1px}
+#devIllustrator button[aria-pressed=true]{background:#59412f;border-color:#ffad66}
+#devIllustrator button:disabled{opacity:.45}
+#devIllustrator h2{font-size:15px;color:#fff;margin:5px 0}
+#devIllustrator .iv-side section{margin-bottom:12px}
+#devIllustrator .iv-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#devIllustrator label{display:grid;color:#ddd;font-size:12px}
+#devIllustrator label:last-child{grid-column:1/-1}
+#devIllustrator input{box-sizing:border-box;min-width:0;width:100%;padding:3px;color:#fff;background:#262626;border:1px solid #757575;border-radius:3px}
+#devIllustrator input[type=color]{height:30px}
+#devIllustrator #iv-layers{display:grid;gap:4px;max-height:125px;overflow:auto}
+#devIllustrator #iv-layers button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#devIllustrator .iv-order{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#devIllustrator .iv-status{color:#ddd;font-size:12px;min-height:22px}
+#devIllustrator .iv-status output{margin-left:auto}
+#devIllustrator dialog{max-width:min(480px,94vw);max-height:85vh;overflow:auto;color:white;background:#262626;border:1px solid #686868}
+#devIllustrator dialog form{display:grid;gap:8px;margin-top:10px}
+#devIllustrator .iv-recent{display:block;margin:5px 0;width:100%}
+@media(max-width:760px){#devIllustrator .iv-body{grid-template-columns:minmax(0,1fr)}#devIllustrator .iv-tools{flex-direction:row;overflow-x:auto}#devIllustrator .iv-tools button{flex:none;min-height:44px}#devIllustrator .iv-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}}
