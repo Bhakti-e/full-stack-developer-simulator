@@ -1,8 +1,9 @@
 /* Simulated engineering desktop. Only in-game apps are available. */
 window.AvighnaWorkstation=(()=>{
  const tools=[
-  ['files','Files','Project workspace','▤','#7dd7be'],
-  ['editor','Editor & Preview','Edit the Meridian app','‹›','#c0a9f1'],
+  ['files','File Explorer','Project workspace','','#ffcf57'],
+  ['editor','Code Editor','Edit the Meridian app','‹›','#c0a9f1'],
+  ['photos','Photos','View the bundled training screenshot','▧','#f7b975'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
   ['writer','Writer','Formatted document editor','▤','#b1d0ff'],
@@ -13,7 +14,7 @@ window.AvighnaWorkstation=(()=>{
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
  const $=id=>document.getElementById(id);
- let selected='',lastTap={id:'',at:0},dispatch=()=>{},openBrowserDocument=()=>{};const running=new Set();
+ let selected='',lastTap={id:'',at:0},dispatch=()=>{},openBrowserDocument=()=>{},openPreview=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
    if(!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
@@ -21,9 +22,9 @@ window.AvighnaWorkstation=(()=>{
  function setStart(open){$('devStartMenu').hidden=!open;$('devStart').setAttribute('aria-expanded',String(open));}
  function renderRunning(app){const list=$('devRunningApps');list.replaceChildren();for(const id of running){const b=document.createElement('button');b.type='button';b.textContent=tools.find(t=>t[0]===id)[1];b.title='Switch to '+b.textContent;b.setAttribute('aria-current',String(id===app));b.onclick=()=>launch(id);list.append(b);}}
  function enter(which,app){
-   document.body.dataset.devApp=which;
+   document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
-   const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
+   $('devPhotos').hidden=which!=='photos';const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
    const bar=$('devDesktopHome');bar.setAttribute('aria-current',which==='desktop'?'page':'false');
    if(which==='desktop'){lastTap={id:'',at:0};choose('');}
  }
@@ -61,7 +62,8 @@ window.AvighnaWorkstation=(()=>{
    async function render(){
     const seq=++renderSeq;const t=trail[offset];if(!t)return;
     $('devBrowserBack').disabled=offset<=0;$('devBrowserNext').disabled=offset>=trail.length-1;
-    results.replaceChildren();display.hidden=true;frame.hidden=true;frame.removeAttribute('src');download.hidden=true;
+    results.replaceChildren();display.hidden=true;frame.hidden=true;frame.removeAttribute('src');download.hidden=true;$('devBrowserPreview').hidden=!t.preview;
+    if(t.preview){address.textContent='avighna://local/meridian';return;}
     if(t.record){
       const r=t.record;address.textContent='avighna://training/'+r.id;
       download.href=r.url;download.download=r.url.split('/').at(-1);download.hidden=false;download.textContent=r.pdf?'Download PDF':'Download file';
@@ -81,6 +83,7 @@ window.AvighnaWorkstation=(()=>{
    $('devBrowserNext').onclick=()=>{if(offset<trail.length-1){offset++;render();}};
    $('devBrowserReset').onclick=()=>nav({query:''});
    openBrowserDocument=id=>{const record=records.find(x=>x.id===id);if(record)nav({record});};
+   openPreview=()=>{if(!trail[offset]?.preview)nav({preview:true});};
    nav({query:''});
  }
 
@@ -90,7 +93,7 @@ window.AvighnaWorkstation=(()=>{
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
    for(const [id,title,desc,symbol,color] of tools){
     const button=document.createElement('button');button.type='button';button.className='desktop-icon';button.dataset.app=id;button.setAttribute('aria-pressed','false');
-    const art=document.createElement('span');art.className='desktop-art';art.textContent=symbol;art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
+    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':'');art.textContent=symbol;art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
     const label=document.createElement('strong');label.textContent=title;
     const body=document.createElement('span');body.textContent=desc;
     button.title=desc;button.setAttribute('aria-label',title);button.append(art,label,body);icons.append(button);
@@ -104,5 +107,5 @@ window.AvighnaWorkstation=(()=>{
    }
    $('devDesktopOpen').addEventListener('click',()=>launch(selected));
  }
- return {mount,enter,activateOffice,launch,openBrowserDocument:(id)=>openBrowserDocument(id)};
+ return {mount,enter,activateOffice,launch,openPreview:()=>openPreview(),openBrowserDocument:(id)=>openBrowserDocument(id)};
 })();
