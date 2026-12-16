@@ -13,6 +13,7 @@ window.AvighnaWorkstation=(()=>{
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
   ['figma','Figma','Open Design and FigJam inside the in-game Browser','','#bba4ee'],
   ['devops','Docker Desktop','Containers, images, volumes and builds','','#1686e6'],
+  ['apiClient','API Client','Send requests to the local Meridian backend','API','#f3aa78'],
   ['database','Database Workspace','Query the Meridian SQLite practice database','▤','#92b9ed'],
   ['illustrator','Illustrator Practice','Draw and export vector artwork','Ai','#743100'],
   ['recycle','Recycle Bin','Restore your virtual files','♲','#a2d9e4'],

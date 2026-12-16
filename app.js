@@ -1,3 +1,4 @@
+import {mountApiClient} from './api-client.js?v=1';
 import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=1';
 import {localPage} from './editor-preview.js?v=prototype1';
@@ -113,9 +114,11 @@ function showTool(which,app=which){
  $('devopsPanel').hidden=which!=='devops';
  $('devIllustrator').hidden=which!=='illustrator';
  $('devDatabasePanel').hidden=which!=='database';
+ $('devApiClient').hidden=which!=='apiClient';if(which==='apiClient')apiClient.show();
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
+const apiClient=mountApiClient($('devApiClient'),{start:()=>new Runtime(),readSource:()=>({backendCode:$('backendCode').value,schemaCode:$('schemaCode').value})});
 const dockerEngine=mountDevOps();
 mountIllustrator();
 function dockerMode(lab){

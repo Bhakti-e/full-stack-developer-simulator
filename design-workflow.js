@@ -10,6 +10,7 @@
  const tools=[
   ['Inspect the wireframe','Open Meridian · Ticket inbox from Recents. In Dev Mode, inspect the New ticket button’s color, size, and corner radius.','Open Figma','figma'],
   ['Build and preview','Open frontend.html. Apply the design to the Create ticket button without changing its ID or submit behavior. Use Go Live to check it.','Open VS Code','editor'],
+  ['Check the backend','Try a valid ticket and a blank title in API Client. Compare the actual status and JSON with the API contract. This is your developer self-check; Meera still owns regression.','Open API Client','apiClient'],
   ['Send to QA','Send Meera the project snapshot in in-game Mail. Tell her what changed and what you checked; review her reply separately from your visual check.','Open Mail','mail'],
   ['Prepare a short demo','Show what changed and how you checked it. Create a vector asset only if your design needs one.','Open PowerPoint','powerpoint']
  ];

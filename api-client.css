@@ -1,0 +1,31 @@
+.av-workstation #devApiClient:not([hidden]){
+ position:fixed;inset:34px 0 58px;z-index:11;overflow:auto;box-sizing:border-box;
+ width:100%;margin:0;padding:clamp(12px,3vw,34px);border:0;border-radius:0;background:#f5f7fb;color:#17233a;
+ font:15px/1.5 system-ui,sans-serif;
+}
+#devApiClient .ac-wrap{max-width:1080px;margin:0 auto}
+#devApiClient .ac-brand{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:#a03912;font-weight:750}
+#devApiClient h1{margin:.2em 0;font-size:clamp(24px,4vw,36px);color:#17233a}
+#devApiClient h2{font-size:1rem;margin:0 0 .55em;color:#17233a}
+#devApiClient p{margin:0 0 .8em;color:#405474}
+#devApiClient .ac-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+#devApiClient .ac-card{min-width:0;padding:14px;border:1px solid #d2dbeb;border-radius:10px;background:white}
+#devApiClient label{display:grid;gap:4px;margin:0 0 10px;color:#17233a;font-weight:650}
+#devApiClient .ac-request{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+#devApiClient :is(select,input,textarea,button){box-sizing:border-box;min-width:0;max-width:100%;min-height:42px;margin:0;padding:8px;border:1px solid #aab9d0;border-radius:7px;background:white;color:#17233a;font:inherit}
+#devApiClient :is(textarea,input,pre){font-family:ui-monospace,Consolas,monospace}
+#devApiClient textarea{resize:vertical;width:100%;min-height:90px}
+#devApiClient button{cursor:pointer;touch-action:manipulation}
+#devApiClient button:disabled{opacity:.55;cursor:wait}
+#devApiClient :focus-visible{outline:2px solid #134eb4;outline-offset:2px}
+#devApiClient .ac-send{background:#9f370e;border-color:#9f370e;color:white;font-weight:700}
+#devApiClient .ac-actions{display:flex;flex-wrap:wrap;gap:8px}
+#devApiClient output{display:block;font-weight:700;overflow-wrap:anywhere;color:#405474}
+#devApiClient output[data-kind=ok]{color:#08633d}
+#devApiClient output[data-kind=error]{color:#a02b21}
+#devApiClient pre{max-height:350px;min-height:44px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;padding:12px;border-radius:7px;background:#eef2f8;color:#17233a}
+#devApiClient .ac-history{margin-top:14px}
+#devApiClient ol{padding-left:24px;margin:0}
+#devApiClient li{padding:3px 0}
+#devApiClient li button{text-align:left;overflow-wrap:anywhere}
+@media(max-width:680px){#devApiClient .ac-grid{grid-template-columns:minmax(0,1fr)}}
