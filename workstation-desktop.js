@@ -14,6 +14,7 @@ window.AvighnaWorkstation=(()=>{
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
  const launcherMarks={
+  paint:'<path fill="#1365c5" d="M18 5C8 5 2 12 2 20c0 9 7 15 15 15 5 0 7-2 7-5 0-2-2-3-2-5 0-3 3-4 6-4 4 0 7-2 7-5C35 9 27 5 18 5Z"/><path fill="#43a7ff" d="M18 5C8 5 2 12 2 20c0 6 4 10 9 12 2 1 5 1 8 0-2-2-2-5 0-8 3-5 8-5 12-7 2-1 3-2 3-4C32 8 26 5 18 5Z"/><circle cx="10" cy="15" r="3" fill="#f0486e"/><circle cx="17" cy="11" r="2.9" fill="#ffd457"/><circle cx="25" cy="13" r="2.9" fill="#4cdb9f"/><circle cx="8" cy="23" r="2.7" fill="#e7faff"/><circle cx="15" cy="28" r="2.5" fill="#bd89ff"/><path d="M25 30 36 14" stroke="#2a3c56" stroke-width="4.1" stroke-linecap="round"/><path d="M27 28 32 21" stroke="#d4e6f3" stroke-width="3.7" stroke-linecap="round"/><path fill="#ffbd7c" d="M27 28c-5-1-7 2-6 6 0 1-1 2-1 3 5 0 8-3 8-6z"/><path fill="#fc825c" d="M20 37c3-1 5-3 5-6l2 1c0 2-4 5-7 5z"/>',
   browser:'<path fill="#e2473e" d="M20 20 4.41 11a18 18 0 0 1 31.18 0Z"/><path fill="#f4c345" d="M20 20 35.59 11A18 18 0 0 1 20 38Z"/><path fill="#30a66a" d="M20 20v18A18 18 0 0 1 4.41 11Z"/><circle cx="20" cy="20" r="8.7" fill="#ddecff"/><circle cx="20" cy="20" r="7" fill="#287ace"/>',
   editor:'<path fill="#2888d9" d="M3 14.2 6.2 11l17 13.3v7.1L3 17.8Z"/><path fill="#32a2ef" d="m3 25.8 3.2 3.2 17-13.3V8.6L3 22.2Z"/><path fill="#70c6ff" d="m23.2 8.6 6.3-5.1 7.5 3.6v25.8l-7.5 3.6-6.3-5.1 6.3-3.5V12.1Z"/>',
  };
