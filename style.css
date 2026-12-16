@@ -601,3 +601,8 @@
 #devBrowserPreview .preview-network label{min-width:0;max-width:100%;display:grid;gap:4px}
 #devBrowserPreview .preview-network select{max-width:100%;min-height:38px;color:#e2edf7;background:#1c3551}
 #devBrowserPreview .preview-network pre{overflow:auto;max-height:220px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#officeConversation .talk-card{max-height:100%;overflow:auto;overscroll-behavior:contain}
+#rohanCoaching:not([hidden]){margin:8px 0;padding:10px;border:1px solid #8ec5bf65;border-radius:8px}
+#rohanCoaching label{display:block;margin-bottom:5px}
+#rohanCoaching select{min-height:40px;max-width:100%}

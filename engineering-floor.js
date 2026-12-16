@@ -106,12 +106,30 @@ window.AvighnaEngineeringDesign=(()=>{
  function endConversation(){
    const panel=document.getElementById('officeConversation');if(panel)panel.hidden=true;
  }
- function bindConversations(openDesk){
+ function bindConversations(openDesk,currentTicket){
    const el=id=>document.getElementById(id),speak=el('devOfficeSpeak'),panel=el('officeConversation');
    if(!speak||!panel)return;
+   const coach=el('rohanCoaching'),topic=el('rohanTopic'),reply=el('rohanReply'),ask=el('rohanAsk');
+   const hints={
+    'AV-101':[
+     'Start by reproducing the problem. In API Client, choose Check blank-title validation. What does your backend return, and what did the contract say it should return?',
+     'Check the POST /api/tickets handler in backend.js. Find where it trims the title and description, then find the INSERT. Which line should prevent an invalid ticket from reaching the database?',
+     'After editing, reload the practice backend and repeat the same blank-title request. Then try a valid ticket. A fix is useful only if the bad request fails and the good one still works.'
+    ],
+    'AV-102':[
+     'Try a GET for resolved tickets while there is still an open ticket in the practice database. Should that open ticket appear in your results?',
+     'Trace the selected status from the dropdown in frontend.html to the GET request, then check how backend.js uses the query parameter. Which of those two steps is missing?',
+     'After editing, check Open, Resolved and All in the working preview. Share the changed build with Meera so she can test the result independently.'
+    ]
+   };
+   let nextHint=0;
+   const reset=()=>{nextHint=0;reply.textContent='';ask.textContent='Ask Rohan for a hint';ask.disabled=false;};
+   topic.onchange=reset;
+   ask.onclick=()=>{const lines=hints[topic.value];if(nextHint>=lines.length)return;reply.textContent=lines[nextHint++];ask.disabled=nextHint===lines.length;ask.textContent=ask.disabled?'No more hints for this ticket':'Ask for another hint';};
    function talk(){if(!nearest||el('devOffice').hidden||!panel.hidden)return;
     el('officePerson').textContent=nearest.name+' · '+nearest.role;el('officeBriefing').textContent=nearest.line;
-    el('officePrompt').textContent=nearest.id==='rohan'?'When you’re ready, sit down at your workstation.':'Explore the floor or sit down when you’re ready.';
+    el('officePrompt').textContent=nearest.id==='rohan'?'Stuck? Ask Rohan for a hint before heading back to your workstation.':'Explore the floor or sit down when you’re ready.';
+    coach.hidden=nearest.id!=='rohan';if(!coach.hidden){topic.value=currentTicket?.()||'AV-101';reset();}
     panel.hidden=false;el('officeCloseTalk').focus();
    }
    speak.onclick=talk;

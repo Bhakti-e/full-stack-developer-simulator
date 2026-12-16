@@ -136,7 +136,7 @@ $('dockerBackToDesktop').onclick=()=>dockerMode(false);
 mountDatabase();
 $('devDevOps').onclick=()=>{if(!busy)showTool('devops');};
 function deskOpen(){window.AvighnaEngineeringDesign?.endConversation();office.hidden=true;window.AvighnaWorkstation.activateOffice(true);showTool('desktop');}
-window.AvighnaEngineeringDesign?.bindConversations(deskOpen);
+window.AvighnaEngineeringDesign?.bindConversations(deskOpen,()=>qa.some(x=>x.key==='FR-03'&&x.pass)?'AV-102':'AV-101');
 $('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{if(busy)return;window.AvighnaWorkstation.activateOffice(false);showTool('workspace');office.hidden=false;};
 $('devDesktopHome').onclick=()=>{if(!busy)showTool('desktop');};
 const practiceSourceKeys=['frontendCode','backendCode','schemaCode'];let publishedGeneration=0,publishedRuntime=null,pendingSharedCompose=false;
