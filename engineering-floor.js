@@ -92,7 +92,7 @@ window.AvighnaEngineeringDesign=(()=>{
  const coworkers=[
   {id:'rohan',x:1.1,z:3.05,name:'Rohan',role:'Technical Lead',line:'Morning. You own AV-101 and AV-102 this sprint. Read the handover at your desk before changing the sample ticket app. Meera will run QA; you do not own the release.'},
   {id:'meera',x:-5,z:-3,name:'Meera',role:'QA Engineer',line:'When you can reproduce the blank-title and status-filter issues, attach your project snapshot in our simulated mail. I’ll reply with the exact checks that passed or failed.'},
-  {id:'nisha',x:5,z:-3,name:'Nisha',role:'Frontend Developer',line:'I built the form, list and resolve action. The status dropdown is there, but its request still needs work. See what the existing code does before starting from scratch. My fictional office address is nisha.dev@avighna.test.'},
+  {id:'nisha',x:5,z:-3,name:'Nisha',role:'Frontend Developer',line:'Hey, I’m Nisha, the frontend developer. Tell me which ticket you’re working on and I’ll give you a hint. If you’re ready to try it, I can open your workstation.'},
   {id:'kabir',x:5,z:5,name:'Kabir',role:'DevOps',line:'I own deployment, so you don’t need to touch it for these tickets. If you’re curious, visit my optional Docker lab. It’s a safe simulation, not a real container.'}
  ];
  let nearest=null;
@@ -109,7 +109,7 @@ window.AvighnaEngineeringDesign=(()=>{
  function bindConversations(openDesk,currentTicket){
    const el=id=>document.getElementById(id),speak=el('devOfficeSpeak'),panel=el('officeConversation');
    if(!speak||!panel)return;
-   const coach=el('rohanCoaching'),topic=el('rohanTopic'),reply=el('rohanReply'),ask=el('rohanAsk');
+   const coach=el('nishaCoaching'),topic=el('nishaTopic'),reply=el('nishaReply'),ask=el('nishaAsk');
    const hints={
     'AV-101':[
      'Start by reproducing the problem. In API Client, choose Check blank-title validation. What does your backend return, and what did the contract say it should return?',
@@ -123,13 +123,14 @@ window.AvighnaEngineeringDesign=(()=>{
     ]
    };
    let nextHint=0;
-   const reset=()=>{nextHint=0;reply.textContent='';ask.textContent='Ask Rohan for a hint';ask.disabled=false;};
+   const reset=()=>{nextHint=0;reply.textContent='';ask.textContent='Ask Nisha for a hint';ask.disabled=false;};
    topic.onchange=reset;
    ask.onclick=()=>{const lines=hints[topic.value];if(nextHint>=lines.length)return;reply.textContent=lines[nextHint++];ask.disabled=nextHint===lines.length;ask.textContent=ask.disabled?'No more hints for this ticket':'Ask for another hint';};
    function talk(){if(!nearest||el('devOffice').hidden||!panel.hidden)return;
     el('officePerson').textContent=nearest.name+' · '+nearest.role;el('officeBriefing').textContent=nearest.line;
-    el('officePrompt').textContent=nearest.id==='rohan'?'Stuck? Ask Rohan for a hint before heading back to your workstation.':'Explore the floor or sit down when you’re ready.';
-    coach.hidden=nearest.id!=='rohan';if(!coach.hidden){topic.value=currentTicket?.()||'AV-101';reset();}
+    el('officePrompt').textContent=nearest.id==='nisha'?'Ask Nisha about the code, or have her open your workstation.':nearest.id==='rohan'?'Read the handover at your desk when you’re ready. If you’re stuck on code, find Nisha.':'Explore the floor or sit down when you’re ready.';
+    el('officeOpenDesk').textContent=nearest.id==='nisha'?'Nisha, take me to my desk':'Sit at my workstation';
+    coach.hidden=nearest.id!=='nisha';if(!coach.hidden){topic.value=currentTicket?.()||'AV-101';reset();}
     panel.hidden=false;el('officeCloseTalk').focus();
    }
    speak.onclick=talk;

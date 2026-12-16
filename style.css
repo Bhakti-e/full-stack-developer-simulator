@@ -603,6 +603,6 @@
 #devBrowserPreview .preview-network pre{overflow:auto;max-height:220px;white-space:pre-wrap;overflow-wrap:anywhere}
 
 #officeConversation .talk-card{max-height:100%;overflow:auto;overscroll-behavior:contain}
-#rohanCoaching:not([hidden]){margin:8px 0;padding:10px;border:1px solid #8ec5bf65;border-radius:8px}
-#rohanCoaching label{display:block;margin-bottom:5px}
-#rohanCoaching select{min-height:40px;max-width:100%}
+#nishaCoaching:not([hidden]){margin:8px 0;padding:10px;border:1px solid #8ec5bf65;border-radius:8px}
+#nishaCoaching label{display:block;margin-bottom:5px}
+#nishaCoaching select{min-height:40px;max-width:100%}
