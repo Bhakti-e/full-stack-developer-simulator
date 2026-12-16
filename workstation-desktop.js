@@ -13,6 +13,15 @@ window.AvighnaWorkstation=(()=>{
   ['devops','Docker / DevOps','Optional simulated terminal','▧','#82b8e7'],
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
+ const launcherMarks={
+  browser:'<path fill="#e2473e" d="M20 20 4.41 11a18 18 0 0 1 31.18 0Z"/><path fill="#f4c345" d="M20 20 35.59 11A18 18 0 0 1 20 38Z"/><path fill="#30a66a" d="M20 20v18A18 18 0 0 1 4.41 11Z"/><circle cx="20" cy="20" r="8.7" fill="#ddecff"/><circle cx="20" cy="20" r="7" fill="#287ace"/>',
+  editor:'<path fill="#2888d9" d="M3 14.2 6.2 11l17 13.3v7.1L3 17.8Z"/><path fill="#32a2ef" d="m3 25.8 3.2 3.2 17-13.3V8.6L3 22.2Z"/><path fill="#70c6ff" d="m23.2 8.6 6.3-5.1 7.5 3.6v25.8l-7.5 3.6-6.3-5.1 6.3-3.5V12.1Z"/>',
+ };
+ function stampIcon(art,id,symbol){
+  if(!Object.hasOwn(launcherMarks,id)){art.textContent=symbol;return;}
+  art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="100%" height="100%" focusable="false" aria-hidden="true">'+launcherMarks[id]+'</svg>';
+  art.style.background='transparent';art.style.borderColor='transparent';art.style.boxShadow='none';
+ }
  const $=id=>document.getElementById(id);
  let selected='',lastTap={id:'',at:0},dispatch=()=>{},openBrowserDocument=()=>{},openPreview=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
@@ -78,7 +87,7 @@ window.AvighnaWorkstation=(()=>{
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
    for(const [id,title,desc,symbol,color] of tools){
     const button=document.createElement('button');button.type='button';button.className='desktop-icon';button.dataset.app=id;button.setAttribute('aria-pressed','false');
-    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':id==='writer'?' writer-icon-art':'');art.textContent=symbol;art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
+    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':id==='writer'?' writer-icon-art':'');stampIcon(art,id,symbol);art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
     const label=document.createElement('strong');label.textContent=title;
     const body=document.createElement('span');body.textContent=desc;
     button.title=desc;button.setAttribute('aria-label',title);button.append(art,label,body);icons.append(button);
