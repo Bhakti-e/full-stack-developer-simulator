@@ -236,15 +236,11 @@ window.AvighnaWritingApps=(()=>{
   };
  }
  function docs(){
-   const records={crs:['Client requirements','./docs/crs.html'],srs:['Software requirements','./docs/srs.html'],api:['API contract','./docs/api-contract.md']};let serial=0;
-   for(const b of q('devDocsPanel').querySelectorAll('button[data-doc]'))b.onclick=async()=>{
-     const seq=++serial,[name,url]=records[b.dataset.doc], frame=q('devDocsFrame'), body=q('devDocText');
-     for(const button of q('devDocsPanel').querySelectorAll('[data-doc]'))button.setAttribute('aria-pressed',String(button===b));
-     q('devDocTitle').textContent=name;q('devDocLink').href=url;q('devDocLink').hidden=false;
-     body.hidden=b.dataset.doc!=='api';frame.hidden=!body.hidden;
-     if(body.hidden){frame.title=name;frame.src=url;}
-     else{frame.removeAttribute('src');body.textContent='Loading bundled API contract…';try{const r=await fetch(url);if(!r.ok)throw Error();const data=await r.text();if(seq===serial)body.textContent=data;}catch{if(seq===serial)body.textContent='Could not load the bundled API contract.';}}
-   };
+  const ids=new Set(['crs-pdf','srs-pdf','api-pdf']);
+  for(const button of q('devDocsPanel').querySelectorAll('[data-project-pdf]'))button.onclick=()=>{
+   const id=button.dataset.projectPdf;if(!ids.has(id))return;
+   const os=window.AvighnaWorkstation;os.launch('browser');os.openBrowserDocument(id);
+  };
  }
  function openSrs(){q('devWriterDraft').hidden=true;q('devWriterImported').hidden=false;q('devWriterSrsFrame').src='./docs/srs.html';}
  return {openSrs,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};

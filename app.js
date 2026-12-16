@@ -136,7 +136,7 @@ function openMail(){
 $('devBrowser').onclick=()=>window.AvighnaWorkstation.launch('browser');$('devFiles').onclick=()=>{if(!busy)showTool('files')};
 $('devEditor').onclick=$('devMailFix').onclick=()=>launchCode();
 for(const b of document.querySelectorAll('[data-open-file]'))b.onclick=()=>launchCode(b.dataset.openFile);
-for(const b of document.querySelectorAll('[data-file-app]'))b.onclick=()=>{const id=b.dataset.fileApp;if(id==='photos'){window.AvighnaWorkstation.launch('photos');return;}if(id==='srs'){window.AvighnaWorkstation.launch('writer');window.AvighnaWritingApps.openSrs();}else{window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openBrowserDocument(id==='pdf'?'crs-pdf':'api');}};
+for(const b of document.querySelectorAll('[data-file-app]'))b.onclick=()=>{const id=b.dataset.fileApp;if(id==='docs'||id==='photos')window.AvighnaWorkstation.launch(id);};
 const runFromMeera=$('runQA').onclick;
 $('runQA').onclick=openMail;
 for(const button of document.querySelectorAll('[data-go="qa"]'))button.onclick=openMail;

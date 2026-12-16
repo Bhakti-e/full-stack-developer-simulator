@@ -8,7 +8,7 @@ window.AvighnaWorkstation=(()=>{
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
   ['writer','MS Word','Simulated document editor','W','#3e79c9'],
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
-  ['docs','Project Docs','CRS, SRS and API contract','▥','#b4d8e9'],
+  ['docs','Project Docs','Folder: CRS, SRS and API contract PDFs','','#ffcf57'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
   ['devops','Docker / DevOps','Optional simulated terminal','▧','#82b8e7'],
   ['recycle','Recycle Bin','Restore your virtual files','♲','#a2d9e4'],
@@ -52,10 +52,13 @@ window.AvighnaWorkstation=(()=>{
 
  function mountBrowser(){
    const coach=window.AvighnaWorkCoach.mount();
+   const pdfPages={'crs-pdf':['CRS.pdf','crs',3],'srs-pdf':['SRS.pdf','srs',3],'api-pdf':['API Contract.pdf','api-contract',1],release:['Meridian Release Checklist.pdf','release-checklist',1]};
    const docs=[
     {id:'coach',title:'Work Coach · Simulation',body:'Local ChatGPT-like practice hints for the Full Stack shift. Five free replies per day; no account or payments.',tags:'chatgpt chat gpt ai work coach assistant training help no billing',coach:true},
     {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
     {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets.',url:'./docs/crs.html',tags:'customer client requirements brief tickets'},
+    {id:'srs-pdf',title:'Software Requirements (SRS.pdf)',body:'PDF reading copy of the approved Meridian software requirements.',url:'./docs/SRS.pdf',tags:'software requirements specification srs pdf qa av-101 av-102',pdf:true},
+    {id:'api-pdf',title:'Service Desk API Contract (PDF)',body:'PDF reading copy of the approved Meridian API contract.',url:'./docs/API-Contract.pdf',tags:'api endpoints contract pdf json request http',pdf:true},
     {id:'srs',title:'Software Requirements (SRS)',body:'Ticket validation, status filtering and what QA checks.',url:'./docs/srs.html',tags:'software requirements specification srs qa av-101 av-102'},
     {id:'api',title:'API Contract',body:'Fictional API paths, request fields and response codes for Meridian.',url:'./docs/api-contract.md',tags:'api endpoints contract json request http documentation',text:true},
     {id:'release',title:'Meridian Release Checklist (PDF)',body:'Developer self-check, QA, lead sign-off and the optional DevOps handoff.',url:'./docs/meridian-release-checklist.pdf',tags:'pdf release checklist qa handoff docker devops developer lead',pdf:true},
@@ -102,7 +105,7 @@ window.AvighnaWorkstation=(()=>{
    async function render(){
     const ticket=++revision,s=state();drawTabs();hideSuggestions();
     const t=tab();$('devBrowserBack').disabled=t.idx===0;$('devBrowserNext').disabled=t.idx===t.trail.length-1;
-    results.replaceChildren();$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
+    results.replaceChildren();$('devBrowserPdf').hidden=true;$('devWorkCoach').hidden=!(s.type==='doc'&&s.doc.coach);results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
     entry.dataset.page=s.type;
     q.value=s.type==='search'?s.query:s.type==='doc'?'avighna://training/'+s.doc.id:s.type==='preview'?'avighna://local/meridian':'';
     if(s.type==='home'||s.type==='preview')return;
@@ -113,7 +116,13 @@ window.AvighnaWorkstation=(()=>{
     }
     const d=s.doc;if(d.coach){coach.announce();return;}if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
     if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
-    frame.title=d.title;if(d.pdf)frame.removeAttribute('sandbox');else frame.setAttribute('sandbox','');frame.src=d.pdf?d.url+'#toolbar=0&navpanes=0':d.url;frame.hidden=false;
+    if(d.pdf){
+     const fixture=Object.hasOwn(pdfPages,d.id)?pdfPages[d.id]:null;
+     if(!fixture){display.hidden=false;display.textContent='No local page rendering is available for this PDF.';return;}
+     const [filename,slug,count]=fixture;$('devPdfZoom').value='100';$('devPdfPages').style.setProperty('--pdf-zoom','1');$('devPdfTitle').textContent=filename;$('devPdfPageCount').textContent=count+' '+(count===1?'page':'pages');
+     const img=$('devPdfImage');img.alt=filename+', '+count+' '+(count===1?'page':'pages')+' rendered locally';img.src='./docs/'+slug+'-pages.webp';$('devBrowserPdf').hidden=false;return;
+    }
+    frame.title=d.title;frame.setAttribute('sandbox','');frame.src=d.url;frame.hidden=false;
    }
    $('devBrowserSearch').onsubmit=e=>{e.preventDefault();if(activeSuggestion>=0&&!suggest.hidden&&suggest.children[activeSuggestion]){suggest.children[activeSuggestion].click();return;}accept(q.value);};
    q.oninput=suggestQuery;q.onfocus=()=>{q.select();suggestQuery();};q.onblur=e=>{if(!suggest.contains(e.relatedTarget))hideSuggestions();};
@@ -126,6 +135,7 @@ window.AvighnaWorkstation=(()=>{
    $('devBrowserBack').onclick=()=>{if(tab().idx>0){tab().idx--;render();}};
    $('devBrowserNext').onclick=()=>{if(tab().idx<tab().trail.length-1){tab().idx++;render();}};
    $('devBrowserReset').onclick=()=>go(homeEntry());
+   $('devPdfZoom').onchange=e=>{const zoom=Number(e.target.value);if([75,100,125,150,200].includes(zoom))$('devPdfPages').style.setProperty('--pdf-zoom',String(zoom/100));};
    $('devBrowserHomeSearch').onsubmit=e=>{e.preventDefault();accept($('devBrowserHomeQuery').value);};
    for(const b of home.querySelectorAll('[data-local-query]'))b.onclick=()=>accept(b.dataset.localQuery);
    openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
@@ -143,7 +153,7 @@ window.AvighnaWorkstation=(()=>{
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
    for(const [id,title,desc,symbol,color] of tools){
     const button=document.createElement('button');button.type='button';button.className='desktop-icon';button.dataset.app=id;button.setAttribute('aria-pressed','false');
-    const art=document.createElement('span');art.className='desktop-art'+(id==='files'?' folder-art':id==='writer'?' writer-icon-art':'');stampIcon(art,id,symbol);art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
+    const art=document.createElement('span');art.className='desktop-art'+((id==='files'||id==='docs')?' folder-art':id==='writer'?' writer-icon-art':'');stampIcon(art,id,symbol);art.style.setProperty('--tint',color);art.setAttribute('aria-hidden','true');
     const label=document.createElement('strong');label.textContent=title;
     const body=document.createElement('span');body.textContent=desc;
     button.title=desc;button.setAttribute('aria-label',title);button.append(art,label,body);icons.append(button);
