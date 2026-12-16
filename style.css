@@ -473,3 +473,28 @@
 .sim-pdf-view>header{height:auto;min-height:40px;flex-wrap:wrap;gap:5px}
 .sim-pdf-view>header label{margin:0;color:#d5e3fa;font-size:.78rem;white-space:nowrap}
 .sim-pdf-view>header select{min-height:28px;margin:0;padding:2px 4px;background:#22314b;color:#fff;border:1px solid #7f9cc7;font-size:inherit;width:auto}
+.sim-pdf-toolbar{position:sticky;top:0;z-index:2;gap:8px;justify-content:flex-start;flex-wrap:wrap;border-bottom:1px solid #465268;background:#292c34!important}
+.sim-pdf-toolbar>strong{flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sim-pdf-toolbar :is(button,input,select){margin:0;border:1px solid #656c7b;border-radius:4px;box-shadow:none;background:#22252c;color:#f0f1f6;min-height:29px}
+.sim-pdf-toolbar button{min-width:31px;padding:3px 7px}
+.sim-pdf-toolbar button:disabled{opacity:.4}
+.sim-pdf-position{display:flex;align-items:center;gap:4px;flex:none}
+.sim-pdf-position input{width:45px;padding:2px 4px;text-align:center;appearance:textfield;font-size:inherit}
+.sim-pdf-position input::-webkit-inner-spin-button{appearance:none}
+#devPdfPageCount{padding:0 3px}
+.sim-pdf-layout{display:grid;grid-template-columns:106px minmax(0,1fr);align-items:start}
+.sim-pdf-layout:has(#devPdfThumbs[hidden]){grid-template-columns:minmax(0,1fr)}
+#devPdfThumbs{display:flex;flex-direction:column;gap:8px;padding:8px;background:#22252d;min-height:300px;border-right:1px solid #424956}
+#devPdfThumbs>button{display:grid;justify-items:center;gap:4px;margin:0;padding:3px;color:#e3ecf8;background:transparent;border:1px solid transparent;box-shadow:none;font-size:.78rem}
+#devPdfThumbs>button[aria-current=true]{border-color:#8bbfef;background:#324661}
+.sim-pdf-thumb{display:block;width:58px;max-width:100%;aspect-ratio:1040/1471;overflow:hidden;background:white}
+.sim-pdf-thumb img,.sim-pdf-pages img{display:block;width:100%;height:auto;max-height:none}
+.sim-pdf-pages{aspect-ratio:1040/1471;overflow:hidden}
+.sim-pdf-scroll{max-height:calc(100dvh - 197px);min-height:min(260px,56dvh)}
+@media(max-width:650px){
+ .sim-pdf-toolbar{padding-inline:7px;gap:4px}.sim-pdf-toolbar>strong{flex:1 1 68%}.sim-pdf-toolbar :is(button,input,select){min-height:31px}.sim-pdf-toolbar button{min-width:29px}
+ .sim-pdf-layout,.sim-pdf-layout:has(#devPdfThumbs[hidden]){grid-template-columns:minmax(0,1fr)}
+ #devPdfThumbs{flex-direction:row;min-height:0;padding:4px 7px;overflow-x:auto;border-right:0;border-bottom:1px solid #424956}
+ .sim-pdf-thumb{width:33px}
+ .sim-pdf-scroll{max-height:calc(100dvh - 272px);min-height:min(215px,53dvh)}
+}

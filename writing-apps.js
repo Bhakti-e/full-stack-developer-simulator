@@ -30,16 +30,30 @@ window.AvighnaWritingApps=(()=>{
   welcome:{name:'First-shift welcome',format:'txt',kind:'note',body:'Welcome to the Meridian training team.\n\nOpen the project requirements from Asha\u2019s inbox message. Check Work Dashboard for assignments and send your first build to the simulated QA desk.\n\nAll people and records in this practice office are fictional.'},
   screenshot:{name:'workstation-screenshot',format:'png',resource:'workstation-png',body:''}
  };
+ function textFromVirtual(file){
+  if(file.kind==='note')return file.body;
+  const node=document.createElement('div');node.innerHTML=clean(file.body);
+  const blocks=new Set(['P','DIV','H1','H2','H3','BLOCKQUOTE','LI','UL','OL','HR']);let out='';
+  function walk(parent){for(const child of parent.childNodes){
+   if(child.nodeType===3){out+=child.textContent;continue;}
+   if(child.nodeType!==1)continue;
+   const boundary=blocks.has(child.tagName);
+   if(boundary&&out&&!out.endsWith('\n'))out+='\n';
+   if(child.tagName==='BR')out+='\n';else walk(child);
+   if(boundary&&!out.endsWith('\n'))out+='\n';
+  }}
+  walk(node);return out.replace(/\n$/,'');
+ }
  function launchVirtual(file){
   const os=window.AvighnaWorkstation;
   if(file.resource==='crs-pdf'&&file.format==='pdf'){os.launch('browser');os.openBrowserDocument('crs-pdf');return true;}
   if(file.resource==='srs-docx'&&file.format==='docx'){os.launch('writer');openSrs();return true;}
   if(file.resource==='workstation-png'&&file.format==='png'){os.launch('photos');return true;}
   if(!['docx','html','txt'].includes(file.format))return false;
-  const note=file.kind==='note';if(note&&!noteOpen(file))return false;os.launch(note?'notepad':'writer');if(!note)virtualOpen(file);return true;
+  const note=file.format==='txt';if(note&&!noteOpen({...file,body:textFromVirtual(file)}))return false;os.launch(note?'notepad':'writer');if(!note)virtualOpen(file);return true;
  }
  function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&['docx','html','txt','png','pdf'].includes(f.format)).map(f=>({id:f.id,name:fileLabel(f),type:types[f.format]})).sort((a,b)=>a.name.localeCompare(b.name));}
- function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.kind==='note'?file.body:clean(file.body)};}
+ function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.format==='txt'?textFromVirtual(file):clean(file.body)};}
  function saveBundledMail(id){
    const item=Object.hasOwn(bundledMail,id)?bundledMail[id]:null;if(!item)return null;
    const active=virtualFiles().filter(f=>f.folder==='Downloads');const before=active.find(f=>f.mailSource===id&&f.body===item.body&&f.resource===item.resource);if(before)return {name:fileLabel(before),id:before.id,already:true};
@@ -219,7 +233,7 @@ window.AvighnaWritingApps=(()=>{
    if(!writeVirtual(file))return false;
    current.fileId=file.id;current.name=filename;persist();drawTabs();notify('Saved in '+place+' as '+fileLabel(file));explorerFolder=place;refreshExplorer();return true;
   }
-  function save(){const files=virtualFiles(),existing=files.find(f=>f.id===current.fileId&&f.kind==='note');if(!existing){picker();return;}if(!saveRecord(existing.name,existing.folder,existing,files))notify('Could not save: browser storage full');}
+  function save(){const files=virtualFiles(),existing=files.find(f=>f.id===current.fileId&&f.format==='txt');if(!existing){picker();return;}if(!saveRecord(existing.name,existing.folder,existing,files))notify('Could not save: browser storage full');}
   q('devNoteSave').onclick=save;q('devNoteSaveAs').onclick=picker;
   q('devNotePickerClose').onclick=q('devNotePickerCancel').onclick=()=>dialog.close();
   q('devNotePickerForm').onsubmit=e=>{e.preventDefault();const filename=knownName(name.value);if(!filename){pickerStatus.textContent='Enter a file name.';return;}
@@ -230,8 +244,8 @@ window.AvighnaWritingApps=(()=>{
   document.addEventListener('keydown',e=>{if(!panel.hidden&&!dialog.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(e.shiftKey)picker();else save();}});
   noteOpen=file=>{
     if(current.fileId===file.id)return true;
-    const saved=virtualFiles().find(f=>f.id===current.fileId&&f.kind==='note');
-    if(edit.value!==(saved?.body??'')&&!confirm('Keep your unsaved draft in its tab and open the other note?'))return false;
+    const saved=virtualFiles().find(f=>f.id===current.fileId&&f.format==='txt');
+    if(edit.value!==(saved?textFromVirtual(saved):'')&&!confirm('Keep your unsaved draft in its tab and open the other note?'))return false;
     let tab=tabs.find(t=>t.fileId===file.id);if(!tab){tab=create(file.body,file.name,file.id);tabs.push(tab);}switchTo(tab);return true;
   };
  }

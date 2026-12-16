@@ -67,6 +67,39 @@ window.AvighnaWorkstation=(()=>{
     {id:'bi',title:'Power BI · software reference',body:'A real analytics product, represented here by a local reference only.',tags:'power bi powerbi analytics dashboard software download install',info:'Power BI is not installed or downloadable from this simulator. This entry is only a bundled search example; no external website or account is opened.'}
    ];
    const q=$('devBrowserQuery'),results=$('devBrowserResults'),display=$('devBrowserDisplay'),frame=$('devBrowserFrame'),suggest=$('devBrowserSuggestions'),home=$('devBrowserHome'),entry=$('devBrowserAddress'),strip=$('devBrowserTabs'),preview=$('devBrowserPreview');
+   const pdfPreferenceKey='avighna-browser-pdf-preferences',pdfZoomChoices=[75,100,125,150,200];
+   let viewingPdf=null,pdfPrefs={};
+   try{pdfPrefs=JSON.parse(localStorage.getItem(pdfPreferenceKey)||'{}')||{};}catch{}
+   const pdfWidth=1040,pdfHeight=1471,pdfGap=18;
+   function setSlice(img,page,total){
+    const top=(page-1)*(pdfHeight+pdfGap), full=total*pdfHeight+(total-1)*pdfGap;
+    img.style.transform='translateY('+(-100*top/full)+'%)';
+   }
+   function updatePdf(resetScroll=false){
+    if(!viewingPdf)return;const {id,filename,slug,count,page,zoom}=viewingPdf;
+    const image=$('devPdfImage');
+    $('devPdfTitle').textContent=filename;$('devPdfPage').value=String(page);$('devPdfPage').max=String(count);
+    $('devPdfPageCount').textContent='/ '+count;$('devPdfPageCount').setAttribute('aria-label',count+' total pages');
+    $('devPdfZoom').value=String(zoom);$('devPdfPages').style.setProperty('--pdf-zoom',String(zoom/100));
+    $('devPdfPrev').disabled=page<=1;$('devPdfNext').disabled=page>=count;
+    const url='./docs/'+slug+'-pages.webp';if(image.getAttribute('src')!==url)image.src=url;
+    image.alt='Page '+page+' of '+count+' from '+filename;setSlice(image,page,count);
+    for(const b of $('devPdfThumbs').querySelectorAll('button'))b.setAttribute('aria-current',String(Number(b.dataset.page)===page));
+    if(resetScroll){$('devPdfScroll').scrollLeft=0;$('devPdfScroll').scrollTop=0;}
+    pdfPrefs[id]={page,zoom};try{localStorage.setItem(pdfPreferenceKey,JSON.stringify(pdfPrefs));}catch{}
+   }
+   function selectPdfPage(page){if(!viewingPdf)return;viewingPdf.page=Math.max(1,Math.min(viewingPdf.count,Number(page)||viewingPdf.page));updatePdf(true);}
+   function launchPdf(id,fixture){
+    const [filename,slug,count]=fixture,pref=pdfPrefs[id]||{};
+    const page=Number.isInteger(pref.page)?Math.min(count,Math.max(1,pref.page)):1,zoom=pdfZoomChoices.includes(pref.zoom)?pref.zoom:100;
+    viewingPdf={id,filename,slug,count,page,zoom};
+    const thumbs=$('devPdfThumbs');thumbs.replaceChildren();
+    for(let n=1;n<=count;n++){
+     const b=document.createElement('button'),paper=document.createElement('span'),image=document.createElement('img'),label=document.createElement('span');
+     b.type='button';b.dataset.page=String(n);b.setAttribute('aria-label','Go to PDF page '+n);paper.className='sim-pdf-thumb';image.src='./docs/'+slug+'-pages.webp';image.alt='';setSlice(image,n,count);paper.append(image);label.textContent=String(n);b.append(paper,label);b.onclick=()=>selectPdfPage(n);thumbs.append(b);
+    }
+    $('devBrowserPdf').hidden=false;updatePdf(true);
+   }
    let serial=0,current=0,revision=0,activeSuggestion=-1;
    const homeEntry=()=>({type:'home'});
    const tabs=[{id:serial,trail:[homeEntry()],idx:0}];
@@ -119,8 +152,7 @@ window.AvighnaWorkstation=(()=>{
     if(d.pdf){
      const fixture=Object.hasOwn(pdfPages,d.id)?pdfPages[d.id]:null;
      if(!fixture){display.hidden=false;display.textContent='No local page rendering is available for this PDF.';return;}
-     const [filename,slug,count]=fixture;$('devPdfZoom').value='100';$('devPdfPages').style.setProperty('--pdf-zoom','1');$('devPdfTitle').textContent=filename;$('devPdfPageCount').textContent=count+' '+(count===1?'page':'pages');
-     const img=$('devPdfImage');img.alt=filename+', '+count+' '+(count===1?'page':'pages')+' rendered locally';img.src='./docs/'+slug+'-pages.webp';$('devBrowserPdf').hidden=false;return;
+     launchPdf(d.id,fixture);return;
     }
     frame.title=d.title;frame.setAttribute('sandbox','');frame.src=d.url;frame.hidden=false;
    }
@@ -135,7 +167,12 @@ window.AvighnaWorkstation=(()=>{
    $('devBrowserBack').onclick=()=>{if(tab().idx>0){tab().idx--;render();}};
    $('devBrowserNext').onclick=()=>{if(tab().idx<tab().trail.length-1){tab().idx++;render();}};
    $('devBrowserReset').onclick=()=>go(homeEntry());
-   $('devPdfZoom').onchange=e=>{const zoom=Number(e.target.value);if([75,100,125,150,200].includes(zoom))$('devPdfPages').style.setProperty('--pdf-zoom',String(zoom/100));};
+   $('devPdfZoom').onchange=e=>{const zoom=Number(e.target.value);if(viewingPdf&&pdfZoomChoices.includes(zoom)){viewingPdf.zoom=zoom;updatePdf();}};
+   $('devPdfPrev').onclick=()=>selectPdfPage(viewingPdf.page-1);$('devPdfNext').onclick=()=>selectPdfPage(viewingPdf.page+1);
+   $('devPdfPage').onchange=e=>selectPdfPage(Math.round(Number(e.target.value)));
+   $('devPdfPage').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();selectPdfPage(Math.round(Number(e.target.value)));}};
+   $('devPdfToggle').onclick=()=>{const panel=$('devPdfThumbs'),button=$('devPdfToggle');panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));};
+   $('devPdfScroll').onkeydown=e=>{if(!viewingPdf||!['ArrowLeft','ArrowRight'].includes(e.key))return;if(viewingPdf.zoom>100)return;e.preventDefault();selectPdfPage(viewingPdf.page+(e.key==='ArrowRight'?1:-1));};
    $('devBrowserHomeSearch').onsubmit=e=>{e.preventDefault();accept($('devBrowserHomeQuery').value);};
    for(const b of home.querySelectorAll('[data-local-query]'))b.onclick=()=>accept(b.dataset.localQuery);
    openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
