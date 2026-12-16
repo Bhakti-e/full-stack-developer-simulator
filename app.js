@@ -43,8 +43,10 @@ function attachmentStore(write, file){
  });
 }
 const devMail=$('devMail'),filePanel=$('devFilePanel'),shell=document.querySelector('.shell'),office=$('devOffice');
-function showTool(which){
- window.AvighnaWorkstation.enter(which);
+let workApp='',dashboardPanel='inbox';
+function showTool(which,app=which){
+ if(workApp==='dashboard'&&active!=='build')dashboardPanel=active;
+ workApp=app;window.AvighnaWorkstation.enter(which,app);
  $('devopsPanel').hidden=which!=='devops';
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
@@ -55,7 +57,7 @@ function deskOpen(){window.AvighnaEngineeringDesign?.endConversation();office.hi
 window.AvighnaEngineeringDesign?.bindConversations(deskOpen);
 $('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{if(busy)return;window.AvighnaWorkstation.activateOffice(false);showTool('workspace');office.hidden=false;};
 $('devDesktopHome').onclick=()=>{if(!busy)showTool('desktop');};
-window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace');go('build');return;}if(which==='dashboard'){showTool('workspace');go('inbox');return;}showTool(which);});
+window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace','editor');go('build');return;}if(which==='dashboard'){showTool('workspace','dashboard');go(dashboardPanel);return;}showTool(which);});
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
 function mailbox(){
  $('devLogin').hidden=!!mail.signedIn;$('devMailbox').hidden=!mail.signedIn;

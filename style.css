@@ -84,3 +84,44 @@
 .office-conversation{position:absolute;inset:0;display:grid;place-items:end center;padding:clamp(8px,3vw,24px);box-sizing:border-box;background:#00111b65;z-index:4}
 .office-conversation .talk-card{width:min(100%,620px);box-sizing:border-box;padding:clamp(14px,4vw,26px);border:1px solid #8ec5bf7d;border-radius:16px;background:#142c3bee;box-shadow:0 14px 45px #06131b99;color:#eff7f6}
 .office-conversation h2{margin:5px 0}.office-conversation p{line-height:1.5}.office-conversation button{margin:4px 5px 0 0;min-height:42px}
+
+/* Desktop workspace chrome. Only the simulator's apps and local content are shown. */
+#devOffice .office-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 9px}
+#devOffice .office-actions button{margin:0;padding:7px 8px;min-height:44px;white-space:normal;text-align:center}
+#devOffice .office-actions #devOfficeSpeak{background:#38534d;color:#e4fff4;border:1px solid #789f91}
+#devOffice .office-actions #devDesk{background:#33556a;color:#f0fbff;border:1px solid #7ba3b5}
+#devOffice .office-actions #devOfficeSpeak:disabled{opacity:.59}
+#devStartMenu[hidden],#devBrowserPanel[hidden],#devBrowserFrame[hidden],#devBrowserDisplay[hidden],#devBrowserDownload[hidden],#devAppWindowTitle[hidden]{display:none!important}
+.av-workstation #devTools{top:auto;bottom:0;height:58px;min-height:0;flex-wrap:nowrap;overflow:visible;background:#14283bee;backdrop-filter:blur(13px);border-top:1px solid #9ccce56b;border-bottom:0;z-index:19}
+.av-workstation #devTools :is(#devBrowser,#devFiles,#devDevOps,#devEditor){display:none!important}
+.av-workstation :is(#devDesktop,#devDocsPanel,#devFilePanel,#devMail,#devopsPanel,#devPaintPanel,#devBrowserPanel,.shell){inset:34px 0 58px;z-index:11}
+.av-workstation #devDesktop{inset:0 0 58px;padding:16px;overflow:auto;background:
+ radial-gradient(ellipse at 87% 76%,#4597c0a6,transparent 42%),
+ radial-gradient(ellipse at 58% 83%,#766bceb8,transparent 47%),
+ linear-gradient(144deg,#0f2038 3%,#172f54 47%,#526ab0 100%);}
+.av-workstation #devDesktop::before{content:"";position:fixed;inset:0 0 58px;pointer-events:none;opacity:.58;background:
+ conic-gradient(from 28deg at 90% 70%, transparent 0 34deg,#6fc8df54 35deg 49deg,transparent 50deg 134deg,#304c9fc4 135deg 168deg,transparent 169deg 360deg);
+ }
+.desktop-summary{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.av-workstation .desktop-icons{position:relative;width:max-content;max-width:100%;display:grid;grid-template-columns:repeat(4,81px);gap:9px;margin:4px 0;align-content:start}
+.av-workstation .desktop-icon{box-sizing:border-box;align-items:center;text-align:center;gap:5px;min-height:73px;padding:6px 2px;font-size:.74rem;background:none;border:1px solid transparent;border-radius:5px;justify-content:start;color:#fafbff;text-shadow:0 1px 3px #101629}
+.av-workstation .desktop-icon:hover,.av-workstation .desktop-icon[aria-pressed="true"]{background:#c2d5fb2c;border-color:#a7caff99;outline:none}
+.av-workstation .desktop-icon:focus-visible{outline:2px solid #d0edff}
+.av-workstation .desktop-icon .desktop-art{width:34px;height:33px;box-shadow:0 2px 6px #09182d7d;text-shadow:none;margin:0}
+.av-workstation .desktop-icon>span:last-child{display:none}
+.desktop-launch{position:absolute;right:14px;bottom:8px;max-width:calc(100% - 28px);justify-content:flex-end;margin:0;text-shadow:0 1px 4px #060e1b}
+.desktop-launch button:disabled{visibility:hidden}.desktop-launch p,.desktop-safe{display:none}
+#devStartMenu{position:absolute;left:8px;bottom:calc(100% + 5px);width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 75px);overflow:auto;box-sizing:border-box;padding:11px;border:1px solid #b2d6e179;border-radius:10px;background:#142b41;box-shadow:0 12px 35px #050f1dcf}
+#devStartMenu button{display:block;width:100%;text-align:left;margin:4px 0}
+#devRunningApps{display:flex;gap:4px;align-items:center;flex:1 1 20px;min-width:0;overflow:auto;scrollbar-width:thin}
+#devRunningApps button[aria-current="true"]{border-color:#9edecf;background:#274e62}
+#devDesktopClock{margin-inline-start:auto;padding:0 5px;font-size:.76rem;color:#dcecf7;white-space:nowrap}
+#devAppWindowTitle{position:fixed;inset:0 0 auto;height:34px;line-height:34px;padding:0 14px;box-sizing:border-box;z-index:14;background:#132b3d;border-bottom:1px solid #bdd7df38;font-size:.77rem;font-weight:770;color:#dceff5;}
+.engineering-browser{background:#142637;padding:14px clamp(12px,3vw,42px)}
+.browser-chrome,#devBrowserSearch{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.browser-address{border:1px solid #59738a;border-radius:20px;background:#0c1d2d;color:#bdd4e4;padding:7px 11px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px/1.4 monospace}
+#devBrowserQuery{min-width:0;flex:1;margin:0}.browser-boundary{color:#b7ced9;font-size:.83rem}
+#devBrowserResults article{padding:10px 0;border-bottom:1px solid #b2cde433}#devBrowserResults article button{text-align:left}
+#devBrowserFrame{display:block;width:min(100%,1380px);height:62vh;margin-top:10px;background:white;border:1px solid #9eb6c4;border-radius:6px}
+#devBrowserDisplay{white-space:pre-wrap;overflow-wrap:anywhere;max-width:1080px;background:#0e1f2f;padding:14px}
+@media(max-width:540px){.av-workstation .desktop-icons{grid-template-columns:repeat(3,75px);gap:6px}.av-workstation #devTools{padding-inline:5px;gap:4px}.av-workstation #devTools button{font-size:.76rem;padding:7px 7px;min-height:40px}.av-workstation #devDesktopClock{font-size:.69rem}.av-workstation #devRunningApps button{max-width:100px;overflow:hidden;text-overflow:ellipsis}#devOffice .office-actions{gap:10px}#devOffice .office-actions button{font-size:.78rem}}

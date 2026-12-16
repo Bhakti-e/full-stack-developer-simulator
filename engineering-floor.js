@@ -92,7 +92,7 @@ window.AvighnaEngineeringDesign=(()=>{
  const coworkers=[
   {id:'rohan',x:1.1,z:3.05,name:'Rohan',role:'Technical Lead',line:'Morning. You own AV-101 and AV-102 this sprint. Read the handover at your desk before changing the sample ticket app. Meera will run QA; you do not own the release.'},
   {id:'meera',x:-5,z:-3,name:'Meera',role:'QA Engineer',line:'When you can reproduce the blank-title and status-filter issues, attach your project snapshot in our simulated mail. I’ll reply with the exact checks that passed or failed.'},
-  {id:'nisha',x:5,z:-3,name:'Nisha',role:'Frontend Developer',line:'I built the form, list and resolve action. The status dropdown is there, but its request still needs work. See what the existing code does before starting from scratch.'},
+  {id:'nisha',x:5,z:-3,name:'Nisha',role:'Frontend Developer',line:'I built the form, list and resolve action. The status dropdown is there, but its request still needs work. See what the existing code does before starting from scratch. My fictional office address is nisha.dev@avighna.test.'},
   {id:'kabir',x:5,z:5,name:'Kabir',role:'DevOps',line:'I own deployment, so you don’t need to touch it for these tickets. If you’re curious, visit my optional Docker lab. It’s a safe simulation, not a real container.'}
  ];
  let nearest=null;
@@ -101,7 +101,7 @@ window.AvighnaEngineeringDesign=(()=>{
    const active=Math.hypot(x-next.x,z-next.z)<=2.25?next:null;
    if(active===nearest)return;nearest=active;
    const button=document.getElementById('devOfficeSpeak');
-   if(button){button.disabled=!nearest;button.textContent=nearest?'Talk to '+nearest.name+' [F]':'Walk nearer to a teammate';}
+   if(button){button.disabled=!nearest;button.textContent=nearest?'Talk to '+nearest.name+' [F]':'Talk to teammate [F]';}
  }
  function endConversation(){
    const panel=document.getElementById('officeConversation');if(panel)panel.hidden=true;
