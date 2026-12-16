@@ -203,7 +203,7 @@ window.AvighnaWorkstation=(()=>{
  function mount(callback,canSwitch){mountExtras();mountBrowser();window.AvighnaWritingApps.mount();
    dispatch=callback;allowSwitch=canSwitch||(()=>true);
    $('devWindowMin').onclick=()=>{if(allowSwitch())dispatch('desktop');};
-   $('devWindowClose').onclick=()=>{if(!allowSwitch())return;const app=document.body.dataset.devWindow;if(!running.delete(app))return;if(app==='paint')window.AvighnaPaint.reset();if(app==='browser')closeBrowser();document.dispatchEvent(new CustomEvent('avighna-window-close',{detail:app}));dispatch('desktop');};
+   $('devWindowClose').onclick=()=>{if(!allowSwitch())return;const app=document.body.dataset.devWindow;if(!running.has(app))return;const finish=()=>{running.delete(app);if(app==='paint')window.AvighnaPaint.reset();if(app==='browser')closeBrowser();document.dispatchEvent(new CustomEvent('avighna-window-close',{detail:app}));dispatch('desktop');};if(app==='writer')window.AvighnaWritingApps.requestWriterClose(finish);else finish();};
    const icons=$('devDesktopIcons');const menu=$('devStartMenu');
    $('devStart').onclick=()=>setStart(menu.hidden);
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);

@@ -545,3 +545,52 @@
 #devBrowserPanel.sim-browser #devBrowserResults .sim-public-reference>button{background:#30466a;color:#f0f5ff;border:1px solid #6481ac;border-radius:6px;padding:5px 8px;margin:7px 0;text-decoration:none}
 #devBrowserPanel.sim-browser .sim-public-reference ol{padding-left:19px}
 #devBrowserPanel.sim-browser .sim-public-reference li{padding:4px 0;overflow-wrap:anywhere}
+#devWriterDraft .writer-app-bar{min-height:28px;height:28px;padding-block:1px;grid-template-columns:100px minmax(0,440px) 100px;background:#205595}
+#devWriterDraft .writer-app-bar :is(input,button){height:23px;min-height:23px;font-size:.76rem}
+#devWriterDraft .writer-app-bar input{background:#2970b0;border-color:#6693c2}
+#devWriterDraft .writer-ribbon-tabs{padding-block:0;gap:3px;overflow-x:auto;white-space:nowrap;background:#2462a2}
+#devWriterDraft .writer-ribbon-tabs button{min-height:26px;padding:2px 10px;flex:none}
+#devWriterDraft .writer-ribbon{display:flex;flex-wrap:nowrap;min-height:0;padding:2px 8px;overflow-x:auto;scrollbar-width:thin}
+#devWriterDraft .writer-group{padding:1px 7px;gap:1px;flex:none}
+#devWriterDraft .writer-group>div{flex-wrap:nowrap}
+#devWriterDraft .writer-group :is(button,select){min-height:24px;height:24px;line-height:1.1;padding:2px 5px}
+#devWriterDraft .writer-group small{font-size:.58rem;line-height:1.15}
+#devWriterDraft .writer-status-bar{min-height:26px;padding-block:2px}
+#devWriterDraft .writer-stage{padding-top:12px}
+#devWriterDraft .writer-pages{--page-ratio:210 / 297;--page-cap:794px;--mark-margin:11.9%;container-type:inline-size;max-width:calc(var(--page-cap) * var(--document-zoom,1));width:100%;margin:auto;outline:none}
+#devWriterDraft .writer-pages[data-paper=letter]{--page-ratio:8.5 / 11;--page-cap:816px}
+#devWriterDraft .writer-pages[data-margin=narrow]{--mark-margin:6%}
+#devWriterDraft .writer-pages[data-margin=wide]{--mark-margin:16%}
+#devWriterPanel #devWriterEdit>.writer-page{width:100%;margin:0 0 17px;min-height:0;height:calc(100cqw / (var(--page-ratio)));aspect-ratio:var(--page-ratio);overflow:hidden;padding:min(var(--mark-margin),12cqw) var(--mark-margin);font:clamp(12px,2.1cqw,calc(16px * var(--document-zoom,1)))/1.45 Calibri,'Segoe UI',Arial,sans-serif;display:flow-root;box-sizing:border-box}
+#devWriterPanel #devWriterEdit[data-margin=wide]>.writer-page{padding-block:16%}
+#devWriterPanel #devWriterEdit>.writer-page :is(p,div,blockquote){margin:0}
+#devWriterPanel #devWriterEdit>.writer-page :is(h1,h2,h3,ol,ul){margin-top:0;margin-bottom:.35em}
+#devWriterPanel #devWriterEdit>.writer-page:last-child{margin-bottom:0}
+#devWriterPanel #devWriterEdit>.writer-page:empty::before{content:none}
+#devWriterPanel #devWriterEdit [data-word-caret]{display:none}
+#devWriterPanel .writer-pages:not(:focus-within)>.writer-page:only-child:has(>p:only-child>br:only-child):not(:has(>p> :not(br)))::before{content:"Start writing here…";position:absolute;color:#667b93;pointer-events:none}
+#devWriterClosePrompt{width:min(410px,calc(100vw - 18px));border:1px solid #7190b8;border-radius:9px;padding:0;box-sizing:border-box;background:#f7faff;color:#203b5f;margin:auto;box-shadow:0 12px 46px #172d5788;color-scheme:light}
+#devWriterClosePrompt::backdrop{background:#192d518c}
+#devWriterClosePrompt>div{padding:14px 17px}
+#devWriterClosePrompt h2{font-size:1.12rem;margin:0}
+#devWriterClosePrompt p{margin:6px 0 12px;overflow-wrap:anywhere}
+#devWriterClosePrompt>div>div{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
+#devWriterClosePrompt button{margin:0;color:#214a79;background:#eaf2fc;border:1px solid #a0b9da;box-shadow:none;padding:6px 10px}
+#devWriterClosePrompt #devWriterCloseSave{background:#245dab;color:#fff;border-color:#245dab}
+@media(max-width:610px){
+ #devWriterDraft .writer-app-bar{grid-template-columns:31px minmax(0,1fr) 78px}
+ #devWriterDraft .writer-app-bar input{font-size:16px}
+ #devWriterDraft .writer-ribbon-tabs button{min-height:31px}
+ #devWriterDraft .writer-group :is(button,select){min-height:30px;height:30px}
+ #devWriterFooter small{max-width:98px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+
+#devWriterDraft #devWriterFont{width:112px}
+#devWriterDraft #devWriterSize{width:47px}
+#devWriterEdit font[size="1"]{font-size:8pt}
+#devWriterEdit font[size="2"]{font-size:10pt}
+#devWriterEdit font[size="3"]{font-size:11pt}
+#devWriterEdit font[size="4"]{font-size:14pt}
+#devWriterEdit font[size="5"]{font-size:18pt}
+#devWriterEdit font[size="6"]{font-size:24pt}
+#devWriterEdit font[size="7"]{font-size:36pt}
