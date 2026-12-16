@@ -125,3 +125,58 @@
 #devBrowserFrame{display:block;width:min(100%,1380px);height:62vh;margin-top:10px;background:white;border:1px solid #9eb6c4;border-radius:6px}
 #devBrowserDisplay{white-space:pre-wrap;overflow-wrap:anywhere;max-width:1080px;background:#0e1f2f;padding:14px}
 @media(max-width:540px){.av-workstation .desktop-icons{grid-template-columns:repeat(3,75px);gap:6px}.av-workstation #devTools{padding-inline:5px;gap:4px}.av-workstation #devTools button{font-size:.76rem;padding:7px 7px;min-height:40px}.av-workstation #devDesktopClock{font-size:.69rem}.av-workstation #devRunningApps button{max-width:100px;overflow:hidden;text-overflow:ellipsis}#devOffice .office-actions{gap:10px}#devOffice .office-actions button{font-size:.78rem}}
+
+/* Desktop writing windows and local Mail. */
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#devWriterPanel[hidden],#devNotePanel[hidden],#devDocText[hidden],#devCompose[hidden],#devMailFix[hidden]{display:none!important}
+.av-workstation :is(#devWriterPanel,#devNotePanel){position:fixed;inset:34px 0 58px;z-index:11;overflow:auto;box-sizing:border-box}
+.light-app{background:#f0f3f8;color:#1e3147;color-scheme:light}
+.light-app :is(button,input,textarea,select){color:#223755;border:1px solid #b3c0d2;background:#fff}
+.light-app button:hover{background:#e7f0fc}
+.writing-menu,.writer-toolbar{position:sticky;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:1px solid #cbd6e3;z-index:2}
+.writing-menu{top:0}.writing-menu label,.writer-toolbar label{margin:0}.writing-menu input,.writer-toolbar select{width:auto;max-width:100%;margin:0;padding:7px}
+.writing-menu small{margin-left:auto;color:#455f7e}.writer-toolbar{position:relative;z-index:1;background:#f3f7fc}.writer-toolbar button{min-height:33px}
+.writer-stage{padding:22px 12px 34px}.writer-page{box-sizing:border-box;min-height:68vh;width:min(770px,100%);margin:auto;padding:clamp(16px,5vw,61px);background:white;color:#182538;outline:none;border:1px solid #bccad8;box-shadow:0 9px 30px #1d3f641c;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.writer-page:focus{border-color:#639ae2}.writer-page:empty::before{content:attr(data-placeholder);color:#667b93;pointer-events:none}.writer-page h1,.writer-page h2{color:#1e3251}
+#devNotePanel{background:white}.notepad-window #devNotepadText{display:block;box-sizing:border-box;width:100%;min-height:calc(100dvh - 190px);padding:14px;font:15px/1.45 ui-monospace,Consolas,monospace;resize:vertical;margin:0;border:0;border-radius:0}
+#devNotepadCount{background:#edf3fc;border-top:1px solid #cbd8e5;padding:6px 12px;font-size:.8rem}
+.av-workstation #devDocsPanel.project-docs{display:grid;grid-template-columns:minmax(170px,244px) minmax(0,1fr);padding:0;align-content:stretch}
+.project-doc-nav{background:#e0e9f4;border-right:1px solid #b7c5d5;padding:15px}.project-doc-nav h2{margin-top:0}
+.project-doc-nav button{display:block;width:100%;text-align:left;margin:7px 0}.project-doc-nav button[aria-pressed="true"]{background:#bedafd;border-color:#6ba5e5}
+.project-doc-preview{padding:16px;min-width:0}.project-doc-preview a{color:#195f9c}
+.project-doc-preview #devDocsFrame{display:block;width:100%;height:65vh;border:1px solid #aabed4;background:#fff;margin-top:8px}
+#devDocText{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:14px;border:1px solid #b6c9db;color:#263d56;background:white}
+.av-workstation #devMail{padding:0;background:#edf3fa;color:#1e3147;color-scheme:light}
+#devMail button,#devMail input,#devMail textarea{background:#fff;color:#223755;border:1px solid #a9bed7}
+.mail-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;background:#213c67;padding:10px 17px;color:#edf7ff}
+.mail-banner h2{font-size:1.13rem;margin:0}.mail-banner small{font-size:.77rem}.mail-banner>span{font-size:.79rem}
+#devLogin{margin:18px}.mail-layout{display:grid;grid-template-columns:minmax(110px,168px) minmax(175px,300px) minmax(0,1fr);min-height:calc(100dvh - 192px)}
+.mail-folders,.mail-thread-list,.mail-reader{min-width:0;padding:12px}.mail-folders{background:#dfeaf6;border-right:1px solid #bbcddd}
+.mail-folders button{width:100%;text-align:left;margin:3px 0}.mail-folders [aria-current="page"],#devMailCompose{background:#c0dbfa!important;border-color:#8bb0da!important;color:#123567!important}
+.mail-thread-list{border-right:1px solid #bbcddd}.mail-thread-list h3,.mail-reader h3{margin:2px 0 9px}
+.mail-thread-list button{display:block;width:100%;text-align:left;padding:10px;margin:0 0 4px;overflow-wrap:anywhere}
+.mail-thread-list button span{display:block;margin-top:3px;font-size:.8rem;color:#48637f}
+.mail-thread-list button[aria-current="true"]{border-color:#699ae2!important;background:#dcecff!important}
+.mail-reader{background:white}.mail-reader p{color:#4b6682;overflow-wrap:anywhere}.mail-reader pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.45;padding:0}
+.mail-status{margin:0;padding:9px 16px;background:#e0ecfa;color:#214369}
+#devCompose{position:fixed;inset:34px 0 58px;z-index:18;background:#1f355b83;display:flex;align-items:flex-end;justify-content:flex-end;padding:13px;box-sizing:border-box}
+.mail-compose-card{width:min(540px,100%);max-height:100%;overflow:auto;background:#fcfdff;border:1px solid #9db5d0;border-radius:10px;padding:13px;box-shadow:0 12px 33px #132a5080;box-sizing:border-box}
+.mail-compose-card header{display:flex;align-items:center;justify-content:space-between;background:#dbe9fb;color:#213c67;margin:-13px -13px 8px;padding:6px 12px;position:sticky;top:-13px;z-index:1}.mail-compose-card h3{margin:0}
+.mail-compose-card label{display:block}.mail-compose-card :is(input:not([type="checkbox"]),textarea){width:100%;box-sizing:border-box}
+.mail-compose-card .office-inline{display:flex;align-items:center;gap:8px}.mail-compose-card #devSend{background:#d2e5ff;color:#133b77}#devComposeFeedback{font-size:.87rem;color:#533a20;margin:5px 0}
+@media(max-width:600px){.writing-menu,.writer-toolbar{padding:7px;gap:5px}.writing-menu input{max-width:168px}.writing-menu small{margin-left:0}.writer-stage{padding:10px 7px}.writer-page{min-height:61vh}
+ .av-workstation #devDocsPanel.project-docs{grid-template-columns:1fr}.project-doc-nav{border-right:0;border-bottom:1px solid #b7c5d5;padding:8px}.project-doc-nav h2,.project-doc-nav p{margin:0 0 4px}.project-doc-nav button{display:inline-block;width:auto;margin:2px;padding:7px}.project-doc-preview{padding:10px}
+ .mail-layout{grid-template-columns:1fr}.mail-folders{display:flex;gap:5px;flex-wrap:wrap;border:0;border-bottom:1px solid #bbcddd;padding:6px}.mail-folders button{width:auto;margin:0;text-align:center;padding:6px}.mail-thread-list{border:0;border-bottom:1px solid #bbcddd;padding:8px}.mail-thread-list button{padding:6px}.mail-banner>span{display:none}#devCompose{padding:6px}
+}
+
+#devMailBack{display:none}
+@media(max-width:600px){#devMailbox[data-mail-pane="threads"] .mail-reader,#devMailbox[data-mail-pane="reading"] .mail-thread-list{display:none}#devMailBack{display:inline-block;margin-bottom:8px}}
+
+#devWriterImported[hidden],#devWriterDraft[hidden]{display:none!important}
+#devWriterImported p{margin:12px;color:#375674}
+#devWriterImported a{color:#205a98}
+#devWriterSrsFrame{display:block;box-sizing:border-box;width:100%;height:68vh;background:#fff;border:1px solid #b0c4d7}
+
+/* Keep Mail folders compact rather than stretching grid rows. */
+.mail-folders{display:flex;flex-direction:column;align-content:flex-start;align-items:stretch;justify-content:flex-start}.mail-folders button{flex:0 0 auto}
+@media(max-width:600px){.mail-folders{flex-direction:row;align-items:center}}

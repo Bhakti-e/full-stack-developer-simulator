@@ -5,13 +5,15 @@ window.AvighnaWorkstation=(()=>{
   ['editor','Editor & Preview','Edit the Meridian app','‹›','#c0a9f1'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
-  ['docs','Writer','Editable classroom notes','≡','#f4ca83'],
+  ['writer','Writer','Formatted document editor','▤','#b1d0ff'],
+  ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
+  ['docs','Project Docs','CRS, SRS and API contract','▥','#b4d8e9'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
   ['devops','Docker / DevOps','Optional simulated terminal','▧','#82b8e7'],
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
  const $=id=>document.getElementById(id);
- let selected='',lastTap={id:'',at:0},dispatch=()=>{};const running=new Set();
+ let selected='',lastTap={id:'',at:0},dispatch=()=>{},openBrowserDocument=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
    if(!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
@@ -20,7 +22,7 @@ window.AvighnaWorkstation=(()=>{
  function renderRunning(app){const list=$('devRunningApps');list.replaceChildren();for(const id of running){const b=document.createElement('button');b.type='button';b.textContent=tools.find(t=>t[0]===id)[1];b.title='Switch to '+b.textContent;b.setAttribute('aria-current',String(id===app));b.onclick=()=>launch(id);list.append(b);}}
  function enter(which,app){
    document.body.dataset.devApp=which;
-   $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
+   $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
    const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
    const bar=$('devDesktopHome');bar.setAttribute('aria-current',which==='desktop'?'page':'false');
    if(which==='desktop'){lastTap={id:'',at:0};choose('');}
@@ -42,13 +44,11 @@ window.AvighnaWorkstation=(()=>{
    function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();}
    $('devPaintExport').onclick=()=>download(paper.toDataURL('image/png'),'avighna-drawing.png');
    $('devPaintClear').onclick=()=>{if(confirm('Clear this drawing?')){canvasReset();persist('drawing','');}};
-   const note=$('devNote');note.value=restore('notes');
-   note.addEventListener('input',()=>persist('notes',note.value));
-   $('devNoteExport').onclick=()=>{const url=URL.createObjectURL(new Blob([note.value],{type:'text/plain'}));download(url,'avighna-desk-notes.txt');setTimeout(()=>URL.revokeObjectURL(url),1000);};
  }
 
  function mountBrowser(){
    const records=[
+    {id:'crs-pdf',title:'Customer requirements attachment (CRS.pdf)',body:'Reading copy of the original fictional CRS for the Meridian Facilities ticket app.',url:'./docs/CRS.pdf',terms:'PDF CRS customer requirement Asha BA attachment',pdf:true},
     {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets. Search, priority, status and customer acceptance.',url:'./docs/crs.html',terms:'customer client requirements brief tickets'},
     {id:'srs',title:'Software Requirements (SRS)',body:'The requirements for the demo ticket app and expected validation behaviour.',url:'./docs/srs.html',terms:'validate app software requirements specification AV-101 AV-102'},
     {id:'api',title:'API Contract',body:'Fictional API paths, request fields and status codes used in the training app.',url:'./docs/api-contract.md',terms:'API endpoints contract JSON request HTTP documentation',text:true},
@@ -80,10 +80,11 @@ window.AvighnaWorkstation=(()=>{
    $('devBrowserBack').onclick=()=>{if(offset>0){offset--;render();}};
    $('devBrowserNext').onclick=()=>{if(offset<trail.length-1){offset++;render();}};
    $('devBrowserReset').onclick=()=>nav({query:''});
+   openBrowserDocument=id=>{const record=records.find(x=>x.id===id);if(record)nav({record});};
    nav({query:''});
  }
 
- function mount(callback){mountExtras();mountBrowser();
+ function mount(callback){mountExtras();mountBrowser();window.AvighnaWritingApps.mount();
    dispatch=callback;const icons=$('devDesktopIcons');const menu=$('devStartMenu');
    $('devStart').onclick=()=>setStart(menu.hidden);
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
@@ -102,11 +103,6 @@ window.AvighnaWorkstation=(()=>{
     button.addEventListener('dblclick',()=>{if(!$('devDesktop').hidden)launch(id);});
    }
    $('devDesktopOpen').addEventListener('click',()=>launch(selected));
-   const docs={crs:['Client requirements','./docs/crs.html'],srs:['Software requirements','./docs/srs.html'],api:['API contract','./docs/api-contract.md']};
-   for(const b of $('devDocsPanel').querySelectorAll('button[data-doc]'))b.addEventListener('click',()=>{
-    const [label,url]=docs[b.dataset.doc];const frame=$('devDocsFrame');frame.title=label;frame.src=url;frame.hidden=false;
-    $('devDocTitle').textContent=label;$('devDocLink').href=url;$('devDocLink').hidden=false;
-   });
  }
- return {mount,enter,activateOffice};
+ return {mount,enter,activateOffice,launch,openBrowserDocument:(id)=>openBrowserDocument(id)};
 })();
