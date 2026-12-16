@@ -5,12 +5,14 @@ window.AvighnaWorkstation=(()=>{
   ['editor','VS Code','Edit the Meridian app','‹›','#c0a9f1'],
   ['photos','Photos','View the bundled training screenshot','▧','#f7b975'],
   ['paint','Paint','Free-draw scratchpad','✎','#ecb39e'],
+  ['teamChat','Team Chat','Fictional team channels and threads','••','#d7c7fb'],
   ['mail','Mail','QA handoff and replies','✉','#9bcff6'],
   ['powerpoint','PowerPoint','Create and present practice slides','P','#d86747'],
   ['writer','MS Word','Simulated document editor','W','#3e79c9'],
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
   ['docs','Project Docs','Folder: CRS, SRS and API contract PDFs','','#ffcf57'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
+  ['github','GitHub','Open the local Meridian training repository','GH','#dedafb'],
   ['figma','Figma','Open Design and FigJam inside the in-game Browser','','#bba4ee'],
   ['devops','Docker Desktop','Containers, images, volumes and builds','','#1686e6'],
   ['apiClient','API Client','Send requests to the local Meridian backend','API','#f3aa78'],
@@ -41,7 +43,7 @@ window.AvighnaWorkstation=(()=>{
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
    if(!allowSwitch()||!tools.some(x=>x[0]===id))return;
-   if(id==='figma'){launch('browser');if(document.body.dataset.devWindow==='browser')openBrowserDocument('figma-practice');return;}
+   if(id==='figma'||id==='github'){launch('browser');if(document.body.dataset.devWindow==='browser')openBrowserDocument(id==='github'?'github-practice':'figma-practice');return;}
    lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
  }
  function setStart(open){$('devStartMenu').hidden=!open;$('devStart').setAttribute('aria-expanded',String(open));}

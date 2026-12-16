@@ -594,3 +594,10 @@
 #devWriterEdit font[size="5"]{font-size:18pt}
 #devWriterEdit font[size="6"]{font-size:24pt}
 #devWriterEdit font[size="7"]{font-size:36pt}
+
+#devBrowserPreview .preview-network{color:#e2edf7;background:#142339;border:1px solid #516986;border-radius:8px;padding:8px 12px;margin:0 0 10px}
+#devBrowserPreview .preview-network summary{font-weight:700;cursor:pointer;padding:6px 0}
+#devBrowserPreview .preview-network div{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+#devBrowserPreview .preview-network label{min-width:0;max-width:100%;display:grid;gap:4px}
+#devBrowserPreview .preview-network select{max-width:100%;min-height:38px;color:#e2edf7;background:#1c3551}
+#devBrowserPreview .preview-network pre{overflow:auto;max-height:220px;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -57,7 +57,7 @@ export function getDockerState(state){
  return {
   containers:run?[{name:app,image:imageApp,status:state.stopped?'Exited':'Running',ports:state.stopped?'—':'127.0.0.1:8080 → '+run.target+'/tcp',id:run.appId,logs:logs(state,'app')},...(run.db?[{name:db,image:imageDb,status:state.dbActive?'Running':'Exited',ports:'5432/tcp (internal only)',id:run.dbId,logs:logs(state,'db')}]:[])]:[],
   images:state.images.map(im=>({...im,inUse:!!run && (im.name===imageApp ? run.imageId===im.id : im.name===imageDb && !!run.db)})),
-  volumes:state.volumes.map(v=>({...v,inUse:!!run?.db})),
+  volumes:state.volumes.map(v=>({...v,inUse:v.name===volume&&!!run?.db})),
   builds:state.builds.slice(),
   healthy:!!run&&!state.stopped&&(!run.db||state.dbActive)&&run.appPort===run.target,
   incidentComplete:state.complete
@@ -65,7 +65,7 @@ export function getDockerState(state){
 }
 export function execute(state,line,text){
  const cmd=line.trim().replace(/\s+/g,' '),run=state.running;
- if(/^(help|docker --help)$/.test(cmd))return 'Meridian training engine · one allowlisted project, no host commands\n\n  docker compose config | build | pull\n  docker compose up -d [--build]\n  docker compose ps [-a] | logs [app|db]\n  docker compose start | stop | restart | down\n  docker image ls · docker volume ls\n  curl -i http://localhost:8080/health\n  clear';
+ if(/^(help|docker --help)$/.test(cmd))return 'Meridian training engine · one allowlisted project, no host commands\n\n  docker compose config | build | pull\n  docker compose up -d [--build]\n  docker compose ps [-a] | logs [app|db]\n  docker compose start | stop | restart | down\n  docker image ls · docker volume ls\n  docker volume create NAME | rm NAME\n  curl -i http://localhost:8080/health\n  clear';
  if(cmd==='docker compose config'){
   const c=config(text);
   return c ? 'name: meridian\nservices:\n  app:\n    image: '+imageApp+'\n    environment:\n      APP_PORT: "'+c.appPort+'"\n    ports:\n      - target: '+c.target+'\n        published: "8080"\n        host_ip: 127.0.0.1'+(c.db?'\n  db:\n    image: '+imageDb+'\n    volume: db-data':'') : 'Invalid or unsupported training configuration. In this exercise, keep the supplied compose.yaml structure and edit APP_PORT or the container-side port.';
@@ -127,11 +127,19 @@ export function execute(state,line,text){
   if(found.inUse)return 'Cannot remove an image used by an existing container. Remove the containers first.';
   state.images=state.images.filter(im=>im.name!==name);return 'Removed '+name;
  }
- if(cmd==='docker volume rm '+volume){
-  if(run?.db)return 'Cannot remove a volume used by an existing container. Remove the containers first.';
-  if(!state.volumes.some(v=>v.name===volume))return 'No such local training volume.';
-  state.volumes=state.volumes.filter(v=>v.name!==volume);return volume;
+ const volumeCommand=/^docker volume (create|rm) ([a-zA-Z0-9][a-zA-Z0-9_.-]{0,63})$/.exec(cmd);
+ if(volumeCommand){
+  const [,operation,name]=volumeCommand;
+  if(operation==='create'){
+   if(state.volumes.some(v=>v.name===name))return name;
+   if(state.volumes.length>=24)return 'Training volume limit reached (24). Remove an unused volume first.';
+   state.volumes.push({name,created:stamp(),size:'0 B'});return name;
+  }
+  if(name===volume&&run?.db)return 'Cannot remove a volume used by an existing container. Remove the containers first.';
+  if(!state.volumes.some(v=>v.name===name))return 'No such local training volume.';
+  state.volumes=state.volumes.filter(v=>v.name!==name);return name;
  }
+ if(/^docker volume (?:create|rm)(?: |$)/.test(cmd))return 'Enter a volume name with 1–64 letters, numbers, dots, underscores or hyphens. Start with a letter or number.';
  if(/^curl(?: -i)? http:\/\/(?:localhost|127\.0\.0\.1):8080\/health$/.test(cmd)){
   if(!run||state.stopped)return 'curl: (7) Failed to connect to localhost port 8080: connection refused';
   if(run.appPort!==run.target){

@@ -66,7 +66,7 @@ export function mountDockerDesktop(root,{getState,command,openLab,openPreview,su
   const bar=block('div','dock-detail-bar');bar.append(el('strong',item.name||picked),button('Close details',()=>{picked=null;drawDetails(list);}));
   if(current==='containers'){const logs=button('Logs',()=>{detailsTab='logs';drawDetails(list);});const inspect=button('Inspect',()=>{detailsTab='inspect';drawDetails(list);});logs.setAttribute('aria-pressed',String(detailsTab==='logs'));inspect.setAttribute('aria-pressed',String(detailsTab==='inspect'));bar.append(logs,inspect);}
   if(current==='images'&&item.name==='meridian-training:local')bar.append(cmdButton('Remove image','docker image rm meridian-training:local'));
-  if(current==='volumes'&&item.name==='meridian_db-data')bar.append(cmdButton('Remove volume','docker volume rm meridian_db-data'));
+  if(current==='volumes')bar.append(cmdButton('Remove volume','docker volume rm '+item.name));
   const values={...item};delete values.logs;
   const text=current==='containers'&&detailsTab==='logs'?(Array.isArray(item.logs)?item.logs.map(String).join('\n'):String(item.logs??''))||'No simulated logs yet.':JSON.stringify(values,null,2);
   details.append(bar,el('pre',text,'dock-detail-content'));
@@ -78,6 +78,10 @@ export function mountDockerDesktop(root,{getState,command,openLab,openPreview,su
   for(const key of Object.keys(screenButtons)){if(key===current)screenButtons[key].setAttribute('aria-current','page');else screenButtons[key].removeAttribute('aria-current');}
   const copy=block('div','dock-heading-copy');copy.append(el('h2',label),el('p',subtitle));
   const controls=block('div','dock-actions dock-commands');for(const [label,cmd] of commands[current])controls.append(cmdButton(label,cmd));heading.replaceChildren(copy,controls,actions);
+  if(current==='volumes'){
+   const form=block('form','dock-actions');const name=el('input');name.setAttribute('aria-label','New volume name');name.placeholder='e.g. meridian-scratch';name.maxLength=64;name.required=true;
+   const submit=el('button','Create volume');submit.type='submit';form.append(name,submit);form.onsubmit=e=>{e.preventDefault();toggleTerminal(true);runCommand('docker volume create '+name.value.trim());};controls.append(form);
+  }
   const table=el('table'), head=table.createTHead().insertRow(), tbody=table.createTBody();table.setAttribute('aria-label',label);
   for(const title of columns){const th=el('th',title);th.scope='col';head.append(th);}
   const th=el('th','Details');th.scope='col';head.append(th);

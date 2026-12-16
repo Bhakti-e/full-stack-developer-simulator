@@ -48,8 +48,9 @@ function active(id){
 function open(id){const normalized=normalize(id);if(!normalized||(!lookup(normalized)&&!nativeInfo(normalized)))return false;return bridge.open(normalized)!==false;}
 function valid(id){return !!(lookup(id)||nativeInfo(id));}
 function label(id){return lookup(id)?.filename||nativeInfo(id)?.filename||'';}
-function newFile(){
- const id='draft:'+crypto.randomUUID();tabDrafts[id]={id,filename:'Untitled.js',extension:'js',mode:'javascript',virtual:true,readOnly:false,body:''};working[id]='';persist();open(id);return id;
+function newFile(extension='js',body=''){
+ const ext=Object.hasOwn(formats,extension)?extension:'js';body=clean(body);
+ const id='draft:'+crypto.randomUUID();tabDrafts[id]={id,filename:'Untitled.'+ext,extension:ext,mode:formats[ext][1],virtual:true,readOnly:false,body};working[id]=body;persist();open(id);return id;
 }
 function safeName(value){return String(value||'').trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,88);}
 function syncFolder(view){
