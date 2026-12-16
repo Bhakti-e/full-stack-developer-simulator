@@ -18,25 +18,68 @@ window.AvighnaWritingApps=(()=>{
  const folders=['Desktop','Documents','Downloads'];
  const types={docx:'Word document',html:'HTML document',txt:'Plain text'};
  const virtualKey='writer-virtual-files';
- function virtualFiles(){try{const data=JSON.parse(get(virtualKey)||'[]');return Array.isArray(data)?data.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string'&&typeof f.body==='string'&&folders.includes(f.folder)&&Object.hasOwn(types,f.format)):[];}catch{return [];}}
+ function allVirtualFiles(){try{const data=JSON.parse(get(virtualKey)||'[]');return Array.isArray(data)?data.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string'&&typeof f.body==='string'&&folders.includes(f.folder)&&Object.hasOwn(types,f.format)):[];}catch{return [];}}
+ function virtualFiles(){return allVirtualFiles().filter(f=>!f.recycled);}
+ function writeVirtual(file){return set(virtualKey,JSON.stringify([file,...allVirtualFiles().filter(x=>x.id!==file.id)]));}
  function knownName(v){return v.trim().replace(/\.(docx|html|txt)$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,85);}
  const fileLabel=f=>f.name+'.'+f.format;
- let virtualOpen=()=>{},noteOpen=()=>{}, explorerFolder='Documents';
- function launchVirtual(file){const note=file.kind==='note';window.AvighnaWorkstation.launch(note?'notepad':'writer');if(note)noteOpen(file);else virtualOpen(file);}
- function fileList(el,folder,choose){
+ let virtualOpen=()=>{},noteOpen=()=>true, explorerFolder='Documents',desktopSelected='',explorerSelected='';
+ function launchVirtual(file){const note=file.kind==='note';if(note&&!noteOpen(file))return;window.AvighnaWorkstation.launch(note?'notepad':'writer');if(!note)virtualOpen(file);}
+ function fileList(el,folder,choose,select){
   el.replaceChildren();const files=virtualFiles().filter(x=>x.folder===folder).sort((a,b)=>fileLabel(a).localeCompare(fileLabel(b)));
   if(!files.length){const note=document.createElement('p');note.textContent='This in-game folder is empty.';el.append(note);return;}
-  for(const f of files){const b=document.createElement('button'),n=document.createElement('span'),t=document.createElement('small');b.type='button';n.textContent=fileLabel(f);t.textContent=types[f.format];b.append(n,t);b.onclick=()=>choose(f);el.append(b);}
+  for(const f of files){const b=document.createElement('button'),n=document.createElement('span'),t=document.createElement('small');b.type='button';n.textContent=fileLabel(f);t.textContent=types[f.format];b.append(n,t);b.onclick=()=>choose(f);
+   if(select){const row=document.createElement('div');row.className='virtual-explorer-row';row.append(b,select(f));el.append(row);}else el.append(b);}
  }
  function folderNav(nav,current,choose){nav.replaceChildren();for(const folder of folders){const b=document.createElement('button');b.type='button';b.textContent=folder;b.setAttribute('aria-pressed',String(current===folder));b.onclick=()=>choose(folder);nav.append(b);}}
+ function selectControl(file,mode){
+  const input=document.createElement('input'),box=document.createElement('label');input.type='checkbox';input.setAttribute('aria-label','Select '+fileLabel(file));box.className='virtual-select';
+  const key=mode==='desktop'?'devDesktopFiles':'devExplorerEntries';input.dataset.ref=file.id;input.checked=(mode==='desktop'?desktopSelected:explorerSelected)===file.id;box.append(input);
+  input.onchange=()=>{const id=input.checked?file.id:'';if(mode==='desktop')desktopSelected=id;else explorerSelected=id;for(const x of q(key).querySelectorAll('input[data-ref]'))x.checked=x.dataset.ref===id;selectionState();};
+  return box;
+ }
+ function selectionState(){q('devDesktopDelete').hidden=!desktopSelected;q('devExplorerDelete').hidden=!explorerSelected;}
  function refreshExplorer(){
   const crumb=q('devExplorerBreadcrumb');crumb.textContent='This game › '+explorerFolder;
-  folderNav(q('devExplorerFolders'),explorerFolder,f=>{explorerFolder=f;refreshExplorer();});fileList(q('devExplorerEntries'),explorerFolder,launchVirtual);
+  folderNav(q('devExplorerFolders'),explorerFolder,f=>{explorerFolder=f;explorerSelected='';refreshExplorer();});
+  const files=virtualFiles();if(!files.some(f=>f.id===explorerSelected&&f.folder===explorerFolder))explorerSelected='';
+  fileList(q('devExplorerEntries'),explorerFolder,launchVirtual,f=>selectControl(f,'explorer'));selectionState();
  }
  function refreshDesktopFiles(){
   const area=q('devDesktopFiles');area.replaceChildren();
-  const files=virtualFiles().filter(x=>x.folder==='Desktop');area.hidden=files.length===0;
-  for(const file of files){const button=document.createElement('button'),art=document.createElement('span'),label=document.createElement('strong');button.type='button';button.className='desktop-icon desktop-document';button.setAttribute('aria-label','Open '+fileLabel(file));art.className='desktop-art desktop-document-art';art.setAttribute('aria-hidden','true');art.textContent=file.kind==='note'?'≡':file.format==='docx'?'W':file.format.toUpperCase();label.textContent=fileLabel(file);button.append(art,label);button.onclick=()=>launchVirtual(file);area.append(button);}
+  const files=virtualFiles().filter(x=>x.folder==='Desktop');area.hidden=files.length===0;if(!files.some(f=>f.id===desktopSelected))desktopSelected='';
+  for(const file of files){const tile=document.createElement('div'),button=document.createElement('button'),art=document.createElement('span'),label=document.createElement('strong');
+   tile.className='desktop-document-tile';button.type='button';button.className='desktop-icon desktop-document';button.draggable=true;button.setAttribute('aria-label','Open '+fileLabel(file));
+   art.className='desktop-art desktop-document-art';art.setAttribute('aria-hidden','true');art.textContent=file.kind==='note'?'≡':file.format==='docx'?'W':file.format.toUpperCase();label.textContent=fileLabel(file);button.append(art,label);button.onclick=()=>launchVirtual(file);
+   button.ondragstart=e=>{if(!e.dataTransfer)return;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-avighna-virtual-file',file.id);};
+   button.oncontextmenu=e=>{e.preventDefault();const check=tile.querySelector('input[data-ref]');check.checked=true;check.dispatchEvent(new Event('change'));check.focus();};
+   tile.append(button,selectControl(file,'desktop'));area.append(tile);}
+  selectionState();
+ }
+ function recycle(id,fromDesktop){
+  const file=virtualFiles().find(f=>f.id===id&&(!fromDesktop||f.folder==='Desktop'));if(!file)return;
+  const status=q(fromDesktop?'devDesktopFileStatus':'devExplorerFileStatus');if(!writeVirtual({...file,recycled:true})){status.textContent='Could not move the file; browser storage is unavailable.';return;}
+  if(desktopSelected===id)desktopSelected='';if(explorerSelected===id)explorerSelected='';
+  status.textContent='Moved '+fileLabel(file)+' to Recycle Bin.';refreshDesktopFiles();refreshExplorer();refreshRecycle();
+ }
+ function refreshRecycle(){
+  const area=q('devRecycleEntries');area.replaceChildren();const files=allVirtualFiles().filter(f=>f.recycled);
+  if(!files.length){const empty=document.createElement('p');empty.textContent='Recycle Bin is empty.';area.append(empty);return;}
+  for(const file of files){const row=document.createElement('article'),name=document.createElement('strong'),where=document.createElement('span'),button=document.createElement('button');
+   name.textContent=fileLabel(file);where.textContent='Original folder: '+file.folder;button.type='button';button.textContent='Restore';button.setAttribute('aria-label','Restore '+fileLabel(file));
+   button.onclick=()=>{
+    const active=virtualFiles();let rename=file.name,seq=1;while(active.some(f=>f.folder===file.folder&&f.format===file.format&&f.name.toLowerCase()===rename.toLowerCase())){rename=file.name+' (restored'+(seq===1?'': ' '+seq)+')';seq++;}
+    const status=q('devRecycleStatus');if(!writeVirtual({...file,name:rename,recycled:false})){status.textContent='Could not restore the file; browser storage is unavailable.';return;}
+    status.textContent='Restored '+rename+'.'+file.format+' to '+file.folder+'.';refreshDesktopFiles();refreshExplorer();refreshRecycle();
+   };
+   row.append(name,where,button);area.append(row);}
+ }
+ function recycleControls(){
+  q('devDesktopDelete').onclick=()=>recycle(desktopSelected,true);
+  q('devExplorerDelete').onclick=()=>recycle(explorerSelected,false);
+  document.addEventListener('keydown',e=>{if(e.key!=='Delete'||e.repeat||e.target.closest('textarea,[contenteditable],input:not([type=checkbox])'))return;
+    const app=document.body.dataset.devApp;if(app==='desktop'&&desktopSelected){e.preventDefault();recycle(desktopSelected,true);}else if(app==='files'&&explorerSelected){e.preventDefault();recycle(explorerSelected,false);}
+  });
  }
  function writer(){
   const edit=q('devWriterEdit'), title=q('devWriterName'), status=q('devWriterStatus');
@@ -90,11 +133,10 @@ window.AvighnaWritingApps=(()=>{
     persist();const saved=virtualFiles().find(x=>x.id===virtualId&&x.kind!=='note');pickerFolder=saved?.folder||'Documents';pickerName.value=knownName(title.value)||'Untitled document';pickerFormat.value=saved?.format||'docx';pickerRender();dialog.showModal();pickerName.focus();pickerName.select();
   }
   function payload(){return {body:clean(edit.innerHTML),plain:edit.textContent||'',paper:paper.value,margin:margin.value};}
-  function writeVirtual(file,items){return set(virtualKey,JSON.stringify([file,...items.filter(x=>x.id!==file.id)]));}
   function quickSave(){
     const items=virtualFiles(),file=items.find(x=>x.id===virtualId&&x.kind!=='note');
     if(!file){pickerOpen();return false;}
-    const ok=writeVirtual({...file,...payload()},items);persist();
+    const ok=writeVirtual({...file,...payload()});persist();
     status.textContent=ok?'Saved in '+file.folder+' as '+fileLabel(file):'Could not update the saved file; download a copy.';
     return ok;
   }
@@ -105,7 +147,7 @@ window.AvighnaWritingApps=(()=>{
     const files=virtualFiles(),exists=files.find(x=>x.folder===pickerFolder&&x.format===format&&x.name.toLowerCase()===name.toLowerCase());
     if(exists&&exists.id!==virtualId&&!confirm('Replace '+fileLabel(exists)+' in '+pickerFolder+'?')){pickerStatus.textContent='No file was replaced.';return;}
     const file={id:exists?.id||crypto.randomUUID(),name,format,folder:pickerFolder,...payload()};
-    if(!writeVirtual(file,files)){pickerStatus.textContent='Storage is full or unavailable. Download a copy instead.';return;}
+    if(!writeVirtual(file)){pickerStatus.textContent='Storage is full or unavailable. Download a copy instead.';return;}
     virtualId=file.id;title.value=name;persist();explorerFolder=pickerFolder;refreshExplorer();dialog.close();tab('home');status.textContent='Saved in '+pickerFolder+' as '+fileLabel(file);
   };
   virtualOpen=f=>{
@@ -148,7 +190,7 @@ window.AvighnaWritingApps=(()=>{
   function picker(){const saved=virtualFiles().find(f=>f.id===current.fileId);folder=saved?.folder||'Documents';name.value=knownName(current.name)||'Untitled';showFolder();dialog.showModal();name.focus();name.select();}
   function saveRecord(filename,place,existing,files){
    const file={id:existing?.id||crypto.randomUUID(),kind:'note',name:filename,format:'txt',folder:place,body:edit.value};
-   if(!set(virtualKey,JSON.stringify([file,...files.filter(f=>f.id!==file.id)])))return false;
+   if(!writeVirtual(file))return false;
    current.fileId=file.id;current.name=filename;persist();drawTabs();notify('Saved in '+place+' as '+fileLabel(file));explorerFolder=place;refreshExplorer();return true;
   }
   function save(){const files=virtualFiles(),existing=files.find(f=>f.id===current.fileId&&f.kind==='note');if(!existing){picker();return;}if(!saveRecord(existing.name,existing.folder,existing,files))notify('Could not save: browser storage full');}
@@ -159,8 +201,13 @@ window.AvighnaWritingApps=(()=>{
     if(existing&&current.fileId!==existing.id&&!confirm('Replace '+fileLabel(existing)+' in '+folder+'?'))return;
     if(!saveRecord(filename,folder,existing,files)){pickerStatus.textContent='Could not save: browser storage full';return;}dialog.close();
   };
-  panel.addEventListener('keydown',e=>{if(!dialog.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(e.shiftKey)picker();else save();}});
-  noteOpen=file=>{let tab=tabs.find(t=>t.fileId===file.id);if(!tab){tab=create(file.body,file.name,file.id);tabs.push(tab);}switchTo(tab);};
+  document.addEventListener('keydown',e=>{if(!panel.hidden&&!dialog.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(e.shiftKey)picker();else save();}});
+  noteOpen=file=>{
+    if(current.fileId===file.id)return true;
+    const saved=virtualFiles().find(f=>f.id===current.fileId&&f.kind==='note');
+    if(edit.value!==(saved?.body??'')&&!confirm('Keep your unsaved draft in its tab and open the other note?'))return false;
+    let tab=tabs.find(t=>t.fileId===file.id);if(!tab){tab=create(file.body,file.name,file.id);tabs.push(tab);}switchTo(tab);return true;
+  };
  }
  function docs(){
    const records={crs:['Client requirements','./docs/crs.html'],srs:['Software requirements','./docs/srs.html'],api:['API contract','./docs/api-contract.md']};let serial=0;
@@ -174,5 +221,5 @@ window.AvighnaWritingApps=(()=>{
    };
  }
  function openSrs(){q('devWriterDraft').hidden=true;q('devWriterImported').hidden=false;q('devWriterSrsFrame').src='./docs/srs.html';}
- return {openSrs,refreshExplorer,refreshDesktopFiles,mount(){writer();notepad();docs();refreshExplorer();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
+ return {openSrs,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
 })();

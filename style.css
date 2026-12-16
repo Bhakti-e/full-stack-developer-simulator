@@ -386,3 +386,25 @@
 #devCoachInput::placeholder{color:#c5cede}
 #devCoachForm button{margin:0;padding:6px 12px;color:#172b55;background:#a9c8ff;box-shadow:none}
 @media(max-width:600px){#devWorkCoach{padding-top:12px}.coach-thread{height:clamp(175px,37vh,350px)}.coach-message{width:min(97%,650px)}}
+.av-workstation:not([data-dev-app=desktop]) #devDesktopHome{display:none!important}
+#devAppWindowTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1;padding-right:0}
+.sim-window-actions{display:flex;flex:0 0 auto;height:100%}
+.sim-window-actions button{display:flex;align-items:center;justify-content:center;min-width:43px;height:100%;border:0;border-left:1px solid #84a4bc40;border-radius:0;color:#f0f8ff;background:#163246;box-shadow:none;margin:0;padding:0 12px;font-size:1.23rem;line-height:1}
+.sim-window-actions button:hover{background:#2d5067}.sim-window-actions button:focus-visible{outline:2px solid #b2dbff;outline-offset:-3px}.sim-window-actions #devWindowClose:hover{background:#9d343a}
+#devAppWindowLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-workstation #devRecyclePanel{position:fixed;inset:34px 0 58px;z-index:11;overflow:auto;background:#f4f7fc;color:#263950}
+#devRecyclePanel[hidden],#devDesktopDelete[hidden],#devExplorerDelete[hidden]{display:none!important}
+.recycle-window>header{min-height:47px;height:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e2ecf9;color:#213954;padding:8px clamp(12px,4vw,30px);border-bottom:1px solid #bacadd}
+.recycle-window>header strong{font-size:1.1rem}
+.recycle-window>p,.recycle-window #devRecycleEntries{max-width:810px;margin:14px auto;padding:0 14px}
+#devRecycleEntries>article{display:grid;grid-template-columns:minmax(95px,1fr) minmax(110px,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #cad5e4;overflow-wrap:anywhere}
+#devRecycleEntries>article button{margin:0}
+.desktop-document-tile{position:relative;min-width:0}
+.desktop-document-tile .desktop-document{width:100%;height:100%}
+.virtual-select{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:pointer;margin:0}
+.virtual-select input{width:16px;height:16px;margin:0;accent-color:#347cd0}
+.desktop-document-tile>.virtual-select{position:absolute;right:2px;top:1px;z-index:1;background:#21364c;border-radius:5px}
+.virtual-explorer-row{display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:center}
+.virtual-explorer-row .virtual-select{border-left:1px solid #c8d7e8}
+#devDesktopDelete{margin:7px 0}#devExplorerDelete{margin-top:7px}.desktop-file-status{display:block;color:#e3f3ff;font-size:.82rem}
+@media(max-width:640px){#devRecycleEntries>article{grid-template-columns:minmax(70px,1fr) minmax(86px,1fr) auto;font-size:.8rem}#devRecycleEntries>article button{padding:5px 7px}.virtual-select{min-width:32px;min-height:32px}}

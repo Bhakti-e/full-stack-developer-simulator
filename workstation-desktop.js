@@ -11,6 +11,7 @@ window.AvighnaWorkstation=(()=>{
   ['docs','Project Docs','CRS, SRS and API contract','▥','#b4d8e9'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
   ['devops','Docker / DevOps','Optional simulated terminal','▧','#82b8e7'],
+  ['recycle','Recycle Bin','Restore your virtual files','♲','#a2d9e4'],
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
  const launcherMarks={
@@ -24,18 +25,22 @@ window.AvighnaWorkstation=(()=>{
   art.style.background='transparent';art.style.borderColor='transparent';art.style.boxShadow='none';
  }
  const $=id=>document.getElementById(id);
- let selected='',lastTap={id:'',at:0},dispatch=()=>{},openBrowserDocument=()=>{},openPreview=()=>{};const running=new Set();
+ let selected='',lastTap={id:'',at:0},dispatch=()=>{},allowSwitch=()=>true,closeBrowser=()=>{},openBrowserDocument=()=>{},openPreview=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
-   if(!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
+   if(!allowSwitch()||!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
  }
  function setStart(open){$('devStartMenu').hidden=!open;$('devStart').setAttribute('aria-expanded',String(open));}
  function renderRunning(app){const list=$('devRunningApps');list.replaceChildren();for(const id of running){const b=document.createElement('button');b.type='button';b.textContent=tools.find(t=>t[0]===id)[1];b.title='Switch to '+b.textContent;b.setAttribute('aria-current',String(id===app));b.onclick=()=>launch(id);list.append(b);}}
  function enter(which,app){
-   if(document.body.dataset.devApp==='paint'&&which!=='paint'){window.AvighnaPaint.reset();running.delete('paint');}
    document.body.dataset.devApp=which;document.body.dataset.devWindow=app;
    $('devDesktop').hidden=which!=='desktop';$('devDocsPanel').hidden=which!=='docs';$('devWriterPanel').hidden=which!=='writer';$('devNotePanel').hidden=which!=='notepad';$('devPaintPanel').hidden=which!=='paint';$('devBrowserPanel').hidden=which!=='browser';
-   $('devPhotos').hidden=which!=='photos';if(which==='files')window.AvighnaWritingApps.refreshExplorer();const title=$('devAppWindowTitle');title.hidden=which==='desktop';title.textContent=(tools.find(t=>t[0]===app)?.[1]??'Work Dashboard')+'  /  AVIGHNA OS';setStart(false);renderRunning(app);
+   $('devPhotos').hidden=which!=='photos';$('devRecyclePanel').hidden=which!=='recycle';
+   if(which==='files')window.AvighnaWritingApps.refreshExplorer();if(which==='recycle')window.AvighnaWritingApps.refreshRecycle();
+   const label=tools.find(t=>t[0]===app)?.[1];if(label)running.add(app);
+   $('devAppWindowTitle').hidden=!label||!document.body.classList.contains('av-workstation');$('devAppWindowLabel').textContent=(label??'')+' / AVIGHNA OS';
+   for(const [id,action] of [['devWindowMin','Minimize'],['devWindowClose','Close']]){const button=$(id);button.title=action+' '+(label??'app');button.setAttribute('aria-label',button.title);}
+   setStart(false);renderRunning(app);
    const bar=$('devDesktopHome');bar.setAttribute('aria-current',which==='desktop'?'page':'false');
    if(which==='desktop'){window.AvighnaWritingApps.refreshDesktopFiles();lastTap={id:'',at:0};choose('');}
  }
@@ -123,11 +128,15 @@ window.AvighnaWorkstation=(()=>{
    for(const b of home.querySelectorAll('[data-local-query]'))b.onclick=()=>accept(b.dataset.localQuery);
    openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
    openPreview=()=>{if(state().type!=='preview')go({type:'preview'});};
+   closeBrowser=()=>{current=++serial;tabs.splice(0,tabs.length,{id:current,trail:[homeEntry()],idx:0});$('devBrowserHomeQuery').value='';coach.reset();render();};
    render();
  }
 
- function mount(callback){mountExtras();mountBrowser();window.AvighnaWritingApps.mount();
-   dispatch=callback;const icons=$('devDesktopIcons');const menu=$('devStartMenu');
+ function mount(callback,canSwitch){mountExtras();mountBrowser();window.AvighnaWritingApps.mount();
+   dispatch=callback;allowSwitch=canSwitch||(()=>true);
+   $('devWindowMin').onclick=()=>{if(allowSwitch())dispatch('desktop');};
+   $('devWindowClose').onclick=()=>{if(!allowSwitch())return;const app=document.body.dataset.devWindow;if(!running.delete(app))return;if(app==='paint')window.AvighnaPaint.reset();if(app==='browser')closeBrowser();document.dispatchEvent(new CustomEvent('avighna-window-close',{detail:app}));dispatch('desktop');};
+   const icons=$('devDesktopIcons');const menu=$('devStartMenu');
    $('devStart').onclick=()=>setStart(menu.hidden);
    const clock=()=>{const now=new Date(),c=$('devDesktopClock');c.dateTime=now.toISOString();c.textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};clock();setInterval(clock,30000);
    for(const [id,title,desc,symbol,color] of tools){
@@ -136,6 +145,7 @@ window.AvighnaWorkstation=(()=>{
     const label=document.createElement('strong');label.textContent=title;
     const body=document.createElement('span');body.textContent=desc;
     button.title=desc;button.setAttribute('aria-label',title);button.append(art,label,body);icons.append(button);
+    if(id==='recycle'){button.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('application/x-avighna-virtual-file')){e.preventDefault();e.dataTransfer.dropEffect='move';}});button.addEventListener('drop',e=>{const ref=e.dataTransfer?.getData('application/x-avighna-virtual-file');if(!ref)return;e.preventDefault();window.AvighnaWritingApps.recycleFromDesktop(ref);});}
     const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent=title;shortcut.onclick=()=>launch(id);menu.append(shortcut);
     button.addEventListener('click',e=>{
      if(e.detail===0){launch(id);return;} // Native keyboard/assistive activation.

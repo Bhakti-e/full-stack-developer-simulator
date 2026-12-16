@@ -64,7 +64,8 @@ function deskOpen(){window.AvighnaEngineeringDesign?.endConversation();office.hi
 window.AvighnaEngineeringDesign?.bindConversations(deskOpen);
 $('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{if(busy)return;window.AvighnaWorkstation.activateOffice(false);showTool('workspace');office.hidden=false;};
 $('devDesktopHome').onclick=()=>{if(!busy)showTool('desktop');};
-window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace','editor');go('build');return;}if(which==='dashboard'){showTool('workspace','dashboard');go(dashboardPanel);return;}showTool(which);});
+window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace','editor');go('build');return;}if(which==='dashboard'){showTool('workspace','dashboard');go(dashboardPanel);return;}showTool(which);},()=>!busy);
+document.addEventListener('avighna-window-close',e=>{if(e.detail==='browser')closeFrame($('preview'));if(e.detail==='mail')closeCompose();});
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
 let activeMailFolder='inbox',activeMailItem='';
 const mailPane=(pane)=>{$('devMailbox').dataset.mailPane=pane;};

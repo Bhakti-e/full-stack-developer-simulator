@@ -35,8 +35,8 @@ window.AvighnaWorkCoach=(()=>{
   };
   for(const b of document.querySelectorAll('[data-coach-prompt]'))b.onclick=()=>{input.value=b.dataset.coachPrompt;input.focus();};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)announce();});
-  add('Work Coach','Ask me for a hint on today’s Meridian tickets, a debugging check, or how to send your work to QA. I’m a local simulation, not the real ChatGPT.');
-  announce();return {announce};
+  function reset(){thread.replaceChildren();input.value='';add('Work Coach','Ask me for a hint on today’s Meridian tickets, a debugging check, or how to send your work to QA. I’m a local simulation, not the real ChatGPT.');announce();}
+  reset();return {announce,reset};
  }
  return {mount};
 })();
