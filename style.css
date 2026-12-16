@@ -30,3 +30,57 @@
 
 /* Full Stack DevOps workstation */
 .ops-panel[hidden],#opsDebrief[hidden]{display:none!important}.ops-panel{width:min(1100px,calc(100% - 32px));margin:16px auto 42px;padding:clamp(12px,2vw,24px);border:1px solid #344760;border-radius:14px;background:#172339;color:#e6eef9;box-sizing:border-box}.ops-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ops-title h2{margin:4px 0 0}.ops-title small,.ops-note{color:#bac8dd}.ops-panel p{line-height:1.45}.ops-panel code{overflow-wrap:anywhere}#opsProgress,#opsDebrief{border-left:3px solid #6ed0ac;padding:7px 12px;background:#223249}.ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ops-grid label{display:block;margin-bottom:8px}#opsConfig,#opsTerminal,#opsCommand{font:14px/1.4 monospace;color:#e6eef9;background:#0d1728;border:1px solid #49617f;border-radius:7px;padding:10px;box-sizing:border-box}#opsConfig{width:100%;resize:vertical;min-height:210px}#opsTerminal{height:210px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}#opsForm{display:flex;gap:8px}#opsCommand{flex:1;min-width:0}#opsCommands{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}@media(max-width:730px){.ops-grid{grid-template-columns:1fr}.ops-panel{width:calc(100% - 16px)}}
+
+/* Engineering floor welcome, workstation controls. */
+#devOffice .office-brief{background:linear-gradient(150deg,#122a36ed,#152c3eeb);border:1px solid #8ec5bf5c;border-radius:16px;box-shadow:0 18px 55px #06112374;backdrop-filter:blur(7px)}
+#devOffice .office-eyebrow{display:inline-block;text-transform:uppercase;letter-spacing:.11em;font-size:.72rem;font-weight:800;color:#a2e1ce;margin-bottom:5px}
+#devOffice .office-brief h2{margin:2px 0 8px} #devOffice .office-brief p{margin:0 0 12px;line-height:1.4}
+#devOffice .office-brief .contact-note{border-left:3px solid #8ad3c1;background:#10202a91;padding:7px 10px;margin:0 0 10px;border-radius:3px}
+#devOffice .office-brief .contact-note b{color:#b4ffdd}
+#devOfficeButtonHint{display:block;color:#b0c7cd;line-height:1.5}
+#devTools{align-items:center;background:#122235;border-bottom:1px solid #42627855;}
+#devTools::before{content:"ENGINEERING WORKSTATION";font-size:.68rem;font-weight:800;letter-spacing:.10em;color:#b2d6cf;margin:2px 7px 2px 3px}
+#devTools button:hover:not(:disabled),#devTools button:focus-visible{outline:2px solid #8bd1c2;outline-offset:2px}
+@media(max-width:520px){#devOffice .office-brief{max-width:calc(100% - 12px);max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box}#devTools::before{width:100%;}#devTools button{min-height:42px}}
+
+/* In-game desktop and app window, no browser/device system access. */
+.av-workstation{overflow:hidden}
+#devPaintPanel[hidden],#devDesktop[hidden],#devDocsPanel[hidden],#devDocsFrame[hidden],#devDocLink[hidden]{display:none!important}
+.av-workstation #devTools{position:fixed;inset:0 0 auto;z-index:12;gap:6px;align-content:center;min-height:66px;background:#111e2c;border-bottom:1px solid #578d896b;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 8px max(9px,env(safe-area-inset-left));flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+.av-workstation #devTools::before{content:none}
+.av-workstation #devTools button{flex:0 0 auto;white-space:nowrap}
+.av-workstation #devDesktopHome[aria-current="page"]{border-color:#99e2cb;background:#263e44}
+.av-workstation :is(#devDesktop,#devDocsPanel,#devPaintPanel,#devFilePanel,#devMail,#devopsPanel,.shell){position:fixed;inset:66px 0 0;z-index:11;box-sizing:border-box;margin:0;max-width:none;width:100%;height:auto;overflow:auto;overscroll-behavior:contain;border-radius:0}
+.av-workstation #devFilePanel,.av-workstation #devMail{background:#162a38;padding:20px clamp(12px,4vw,48px)}
+.av-workstation .shell{background:#101c27;align-content:start}
+.av-workstation #devopsPanel{padding:clamp(16px,4vw,45px)}
+.engineering-desktop{padding:clamp(15px,4vw,52px);color:#ecf6f6;background:radial-gradient(ellipse at 84% 70%,#42878245,transparent 48%),linear-gradient(142deg,#0c1b2a,#23455a 52%,#142f3f)}
+.desktop-summary span,.desktop-safe{font-size:.76rem;font-weight:750;letter-spacing:.1em;color:#b7e2d8}
+.desktop-summary h1{margin:.2em 0;font-size:clamp(1.55rem,4vw,3rem);font-weight:750;line-height:1.1}
+.desktop-summary p{margin:.7em 0 1.3em;color:#c9dee5}
+.desktop-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:12px;max-width:940px}
+.desktop-icon{display:flex;align-items:flex-start;text-align:left;flex-direction:column;gap:5px;min-height:110px;padding:12px;color:#f0f6f5;background:#1d3446;border:1px solid #6da2a964;border-radius:12px}
+.desktop-icon:hover,.desktop-icon[aria-pressed="true"]{outline:2px solid #8ad1c6;outline-offset:1px;background:#2b4b55}
+.desktop-icon:focus-visible,.desktop-launch button:focus-visible{outline:3px solid #bef5e5}
+.desktop-icon strong{line-height:1.1}.desktop-icon>span:last-child{color:#bdd4d8;font-size:.77rem}
+.desktop-art{display:grid;place-items:center;width:36px;height:34px;border-radius:7px;background:var(--tint);color:#14313c;font-size:1.15rem;font-weight:800;margin-bottom:3px}
+.desktop-launch{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:17px 0}
+.desktop-launch p{margin:0;color:#c8dce0;font-size:.87rem}.desktop-safe{margin:20px 0 0}
+.engineering-docs{background:#102638;padding:16px clamp(12px,4vw,42px)}
+.engineering-docs .doc-list{display:flex;flex-wrap:wrap;gap:8px}.engineering-docs iframe{display:block;width:min(100%,1350px);height:min(65vh,680px);margin-top:10px;background:#fff;border:1px solid #869ca8;border-radius:8px}
+@media(max-width:560px){.desktop-icons{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.desktop-icon{min-height:96px;padding:9px}.desktop-icon>span:last-child{font-size:.71rem}.desktop-launch button{min-height:44px}.av-workstation #devTools{min-height:58px}.av-workstation :is(#devDesktop,#devDocsPanel,#devPaintPanel,#devFilePanel,#devMail,#devopsPanel,.shell){inset:58px 0 0}}
+
+.engineering-paint{background:#173040;padding:16px clamp(12px,4vw,42px)}.paint-tools{display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap;margin:12px 0}.paint-tools label{display:flex;gap:6px;align-items:center}.paint-tools input{width:auto}.engineering-paint canvas{width:100%;max-width:880px;height:auto;background:#fff;border-radius:8px;touch-action:none}.dev-note{max-width:750px;margin-top:16px}.dev-note label{display:block}.dev-note textarea{width:100%;box-sizing:border-box;resize:vertical;margin:5px 0}
+
+/* Keep contact addresses legible against the dark office briefing. */
+#devOffice .office-brief .contact-note{color:#d5e9ea}
+
+/* Office dialogue and a deliberately quiet desktop. */
+.av-workstation[data-dev-app="desktop"] #devTools :is(#devBrowser,#devFiles,#devDevOps,#devEditor){display:none!important}
+#devOffice .office-brief .contact-note{color:#d5e9ea}
+#devOfficeSpeak{margin:0 0 8px;min-height:42px}
+#devOfficeSpeak:disabled{opacity:.68}
+#officeConversation[hidden]{display:none!important}
+.office-conversation{position:absolute;inset:0;display:grid;place-items:end center;padding:clamp(8px,3vw,24px);box-sizing:border-box;background:#00111b65;z-index:4}
+.office-conversation .talk-card{width:min(100%,620px);box-sizing:border-box;padding:clamp(14px,4vw,26px);border:1px solid #8ec5bf7d;border-radius:16px;background:#142c3bee;box-shadow:0 14px 45px #06131b99;color:#eff7f6}
+.office-conversation h2{margin:5px 0}.office-conversation p{line-height:1.5}.office-conversation button{margin:4px 5px 0 0;min-height:42px}

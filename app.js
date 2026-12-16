@@ -44,14 +44,18 @@ function attachmentStore(write, file){
 }
 const devMail=$('devMail'),filePanel=$('devFilePanel'),shell=document.querySelector('.shell'),office=$('devOffice');
 function showTool(which){
+ window.AvighnaWorkstation.enter(which);
  $('devopsPanel').hidden=which!=='devops';
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
 mountDevOps();
 $('devDevOps').onclick=()=>{if(!busy)showTool('devops');};
-function deskOpen(){office.hidden=true;showTool('workspace');}
-$('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{office.hidden=false;};
+function deskOpen(){window.AvighnaEngineeringDesign?.endConversation();office.hidden=true;window.AvighnaWorkstation.activateOffice(true);showTool('desktop');}
+window.AvighnaEngineeringDesign?.bindConversations(deskOpen);
+$('devDesk').onclick=deskOpen;$('goOffice').onclick=()=>{if(busy)return;window.AvighnaWorkstation.activateOffice(false);showTool('workspace');office.hidden=false;};
+$('devDesktopHome').onclick=()=>{if(!busy)showTool('desktop');};
+window.AvighnaWorkstation.mount(which=>{if(busy)return;if(which==='mail')return openMail();if(which==='editor'){showTool('workspace');go('build');return;}if(which==='dashboard'){showTool('workspace');go('inbox');return;}showTool(which);});
 window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='e'&&!e.repeat)deskOpen();});
 function mailbox(){
  $('devLogin').hidden=!!mail.signedIn;$('devMailbox').hidden=!mail.signedIn;
@@ -107,5 +111,5 @@ $('devSend').onclick=async()=>{
   mail.status='Reply received in Inbox.';
  }catch(err){mail.status='Handoff interrupted: '+err.message;}finally{$('devSend').disabled=false;saveMail();mailbox();}
 };
-startOffice($('devScene'),()=>!office.hidden,{role:'engineering',leadActive:()=>!office.hidden}).catch(()=>{const p=document.createElement('p');p.textContent='3D is unavailable. You can still access the workstation.';p.style.margin='18px';$('devScene').append(p);});
+startOffice($('devScene'),()=>!office.hidden&&$('officeConversation').hidden,{role:'engineering',leadActive:()=>!office.hidden}).catch(()=>{const p=document.createElement('p');p.textContent='3D is unavailable. You can still access the workstation.';p.style.margin='18px';$('devScene').append(p);});
 mailbox();
