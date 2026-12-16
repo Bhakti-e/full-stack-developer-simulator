@@ -16,7 +16,7 @@ window.AvighnaWritingApps=(()=>{
   return result.innerHTML;
  }
  const folders=['Desktop','Documents','Downloads'];
- const types={docx:'Word document',html:'HTML document',txt:'Plain text'};
+ const types={docx:'Word document',html:'HTML document',txt:'Plain text',pdf:'PDF document',png:'PNG image'};
  const virtualKey='writer-virtual-files';
  function allVirtualFiles(){try{const data=JSON.parse(get(virtualKey)||'[]');return Array.isArray(data)?data.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string'&&typeof f.body==='string'&&folders.includes(f.folder)&&Object.hasOwn(types,f.format)):[];}catch{return [];}}
  function virtualFiles(){return allVirtualFiles().filter(f=>!f.recycled);}
@@ -24,7 +24,33 @@ window.AvighnaWritingApps=(()=>{
  function knownName(v){return v.trim().replace(/\.(docx|html|txt)$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,85);}
  const fileLabel=f=>f.name+'.'+f.format;
  let virtualOpen=()=>{},noteOpen=()=>true, explorerFolder='Documents',desktopSelected='',explorerSelected='';
- function launchVirtual(file){const note=file.kind==='note';if(note&&!noteOpen(file))return;window.AvighnaWorkstation.launch(note?'notepad':'writer');if(!note)virtualOpen(file);}
+ const bundledMail={
+  crs:{name:'CRS',format:'pdf',resource:'crs-pdf',body:''},
+  srs:{name:'SRS',format:'docx',resource:'srs-docx',body:''},
+  welcome:{name:'First-shift welcome',format:'txt',kind:'note',body:'Welcome to the Meridian training team.\n\nOpen the project requirements from Asha\u2019s inbox message. Check Work Dashboard for assignments and send your first build to the simulated QA desk.\n\nAll people and records in this practice office are fictional.'},
+  screenshot:{name:'workstation-screenshot',format:'png',resource:'workstation-png',body:''}
+ };
+ function launchVirtual(file){
+  const os=window.AvighnaWorkstation;
+  if(file.resource==='crs-pdf'&&file.format==='pdf'){os.launch('browser');os.openBrowserDocument('crs-pdf');return true;}
+  if(file.resource==='srs-docx'&&file.format==='docx'){os.launch('writer');openSrs();return true;}
+  if(file.resource==='workstation-png'&&file.format==='png'){os.launch('photos');return true;}
+  if(!['docx','html','txt'].includes(file.format))return false;
+  const note=file.kind==='note';if(note&&!noteOpen(file))return false;os.launch(note?'notepad':'writer');if(!note)virtualOpen(file);return true;
+ }
+ function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&['docx','html','txt','png','pdf'].includes(f.format)).map(f=>({id:f.id,name:fileLabel(f),type:types[f.format]})).sort((a,b)=>a.name.localeCompare(b.name));}
+ function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.kind==='note'?file.body:clean(file.body)};}
+ function saveBundledMail(id){
+   const item=Object.hasOwn(bundledMail,id)?bundledMail[id]:null;if(!item)return null;
+   const active=virtualFiles().filter(f=>f.folder==='Downloads');const before=active.find(f=>f.mailSource===id&&f.body===item.body&&f.resource===item.resource);if(before)return {name:fileLabel(before),id:before.id,already:true};
+   let name=item.name;for(let n=2;active.some(f=>f.format===item.format&&f.name.toLowerCase()===name.toLowerCase());n++)name=item.name+' ('+n+')';
+   const copy={...item,id:crypto.randomUUID(),folder:'Downloads',mailSource:id,name};
+   if(!writeVirtual(copy))return null;explorerFolder='Downloads';refreshExplorer();return {name:fileLabel(copy),id:copy.id,already:false};
+ }
+ function viewBundledMail(id){
+   if(!Object.hasOwn(bundledMail,id))return false;const f=bundledMail[id];
+   if(f.format==='txt')return false;return launchVirtual(f);
+ }
  function fileList(el,folder,choose,select){
   el.replaceChildren();const files=virtualFiles().filter(x=>x.folder===folder).sort((a,b)=>fileLabel(a).localeCompare(fileLabel(b)));
   if(!files.length){const note=document.createElement('p');note.textContent='This in-game folder is empty.';el.append(note);return;}
@@ -221,5 +247,5 @@ window.AvighnaWritingApps=(()=>{
    };
  }
  function openSrs(){q('devWriterDraft').hidden=true;q('devWriterImported').hidden=false;q('devWriterSrsFrame').src='./docs/srs.html';}
- return {openSrs,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
+ return {openSrs,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
 })();

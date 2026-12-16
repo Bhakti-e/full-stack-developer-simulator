@@ -408,3 +408,50 @@
 .virtual-explorer-row .virtual-select{border-left:1px solid #c8d7e8}
 #devDesktopDelete{margin:7px 0}#devExplorerDelete{margin-top:7px}.desktop-file-status{display:block;color:#e3f3ff;font-size:.82rem}
 @media(max-width:640px){#devRecycleEntries>article{grid-template-columns:minmax(70px,1fr) minmax(86px,1fr) auto;font-size:.8rem}#devRecycleEntries>article button{padding:5px 7px}.virtual-select{min-width:32px;min-height:32px}}
+#devMail{background:#edf2f8;color:#20334e}
+#devMail .mail-banner{background:#e6edf8;color:#1c3459;border-color:#c3d2e6}
+#devMail .mail-banner small{color:#455d80}
+#devMail .mail-banner>span{color:#244774;border-color:#9fb7d8}
+#devMail .mail-folders #devMailCompose{background:#1859a5;color:#fff;border-color:#1859a5;font-weight:750}
+#devMail .mail-folders #devMailCompose:hover{background:#114783}
+#devMail .sim-mail-compose{position:fixed;inset:auto 20px 59px auto;z-index:23;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 106px);padding:0;background:none;display:block;overflow:auto}
+#devMail .sim-mail-compose[hidden]{display:none!important}
+#devMail .sim-mail-compose .mail-compose-card{width:100%;max-width:none;margin:0;background:#fff;color:#213957;box-sizing:border-box;border:1px solid #a9bdd8;border-radius:12px 12px 0 0;padding:0 12px 10px;box-shadow:0 8px 30px #183a6752}
+#devMail .sim-mail-compose-head{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 6px;min-height:42px;height:auto;inset:auto;padding:5px 11px;background:#dae6f6;color:#193358;border-radius:12px 12px 0 0;box-shadow:none;position:static}
+#devMail .sim-mail-compose-head h3{font-size:1rem;margin:0}
+#devMail .sim-mail-compose-head button{min-height:29px;padding:1px 8px;background:none;box-shadow:none;color:#253e64;border:0;font-size:1.2rem}
+#devMail .sim-mail-compose label:not(.sim-qa-snapshot){display:grid;grid-template-columns:57px minmax(0,1fr);align-items:center;margin:0;padding:5px 0;border-bottom:1px solid #d6e0ec;font-size:.84rem;color:#294267}
+#devMail .sim-mail-compose label.sr-only{display:none}
+#devMail .sim-mail-compose :is(input[type=email],input[type=text],textarea){color:#172f50;background:#fff;border:0;border-radius:0;font-size:16px;margin:0;box-shadow:none;padding:5px 7px;box-sizing:border-box;width:100%}
+#devMail .sim-mail-compose textarea{min-height:105px;max-height:29vh;margin-top:5px;resize:vertical}
+#devMail .sim-qa-snapshot{display:flex;align-items:center;gap:7px;font-size:.82rem;color:#2e4d75;margin:7px 0}
+#devMail .sim-mail-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+#devMail .sim-mail-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 5px 1px 9px;border:1px solid #b8cbe4;border-radius:12px;background:#ebf3fd;color:#294774;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}
+#devMail .sim-mail-chip button{padding:0 4px;min-height:23px;color:#294774;background:transparent;border:0;box-shadow:none;margin:0}
+#devMail .sim-mail-actions{position:static;display:flex;gap:5px;align-items:center;background:transparent;padding:2px 0;margin:0;min-height:35px}
+#devMail .sim-mail-actions button{margin:0;min-height:35px;color:#2d4c79;background:#edf3fb;border:1px solid #b7cbe2;box-shadow:none;padding:4px 10px}
+#devMail #devSend{color:#fff;background:#175aab;border-color:#175aab;font-weight:700;padding-inline:18px}
+#devMail #devMailDiscard{margin-left:auto;color:#703a43}
+#devMail #devComposeFeedback{margin:4px 0 0;color:#385774;font-size:.77rem}
+#devMailReadAttachments .sim-mail-attachment,#devReadAttachments .sim-mail-attachment{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0;padding:6px;border:1px solid #c4d4ec;border-radius:6px;background:#f2f7fd}
+#devReadAttachments .sim-mail-attachment strong{margin-right:auto}
+#devReadAttachments .sim-mail-attachment button{margin:0;background:#e4eefb;color:#224873;border:1px solid #9cb8dc;box-shadow:none}
+#devMailPicker.sim-mail-picker{color-scheme:light;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 22px);padding:0;margin:auto;background:#f7fafe;color:#1d3656;border:1px solid #9ab2d1;border-radius:10px;overflow:auto;box-shadow:0 20px 65px #132b6080}
+#devMailPicker::backdrop{background:#18305186}
+#devMailPicker>header{display:flex;height:auto;min-height:42px;padding:5px 12px;background:#dbe7f6;color:#18365e}
+#devMailPicker>header strong{font-size:1.05rem}
+#devMailPicker button{margin:0;color:#274574;background:#edf4fd;border:1px solid #b3c8e4;box-shadow:none;padding:4px 8px}
+#devMailPickerFolders{display:flex;gap:4px;flex-direction:column;padding:5px;background:#eef3fa}
+#devMailPickerFolders button,#devMailPickerFiles button{background:transparent;border-color:transparent;text-align:left}
+#devMailPicker :is(#devMailPickerFolders,#devMailPickerFiles) button[aria-pressed=true]{background:#d4e6fc;border-color:#8fb4e1}
+#devMailPickerFiles{max-height:220px;overflow:auto}
+#devMailPickerFiles button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,120px);gap:7px;align-items:center;min-height:34px;text-align:left;overflow-wrap:anywhere}
+#devMailPickerFiles p{padding-inline:9px;color:#466284}
+#devMailPicker>footer{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:none;color:#3d587b;font-size:.82rem}
+#devMailPickerAttach:not(:disabled){background:#1859a5;color:#fff}
+@media(max-width:640px){
+ #devMail .sim-mail-compose{right:4px;width:calc(100vw - 8px);bottom:59px;max-height:calc(100dvh - 102px)}
+ #devMail .sim-mail-compose textarea{min-height:85px}
+ #devMailPickerFolders{flex-direction:row;flex-wrap:wrap}
+ #devMailPickerFiles{max-height:170px}
+}

@@ -36,19 +36,6 @@ const {startOffice}=window.AvighnaOffice;
 const mailKey='avighna-full-stack-mail';
 let mail={};try{mail=JSON.parse(localStorage.getItem(mailKey)||'{}')||{}}catch{}
 function saveMail(){try{localStorage.setItem(mailKey,JSON.stringify(mail));}catch{}}
-function attachmentStore(write, file){
- return new Promise((resolve,reject)=>{
-  const open=indexedDB.open('avighna-office-attachments',1);
-  open.onupgradeneeded=()=>open.result.createObjectStore('files');
-  open.onerror=()=>reject(open.error);
-  open.onsuccess=()=>{
-   const db=open.result,tx=db.transaction('files',write?'readwrite':'readonly'),s=tx.objectStore('files');
-   const request=write?s.put(file,'last-qa'):s.get('last-qa');
-   tx.oncomplete=()=>{db.close();resolve(request.result);};
-   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('Attachment storage failed'));};
-  };
- });
-}
 const devMail=$('devMail'),filePanel=$('devFilePanel'),shell=document.querySelector('.shell'),office=$('devOffice');
 let workApp='',dashboardPanel='inbox';
 function showTool(which,app=which){
@@ -70,10 +57,44 @@ window.addEventListener('keydown',e=>{if(!office.hidden&&e.key.toLowerCase()==='
 let activeMailFolder='inbox',activeMailItem='';
 const mailPane=(pane)=>{$('devMailbox').dataset.mailPane=pane;};
 $('devMailBack').onclick=()=>mailPane('threads');
-function openCompose(){if(!mail.signedIn)return;$('devCompose').hidden=false;$('devComposeFeedback').textContent='';$('devTo').focus();}
-function closeCompose(){ $('devCompose').hidden=true;if(!devMail.hidden)$('devMailCompose')?.focus(); }
-$('devMailCompose').onclick=openCompose;$('devComposeClose').onclick=closeCompose;
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!devMail.hidden&&!$('devCompose').hidden)closeCompose();});
+const picker=$('devMailPicker');let mailFolder='Documents',mailFileId='';
+const localRecipients={'meera.qa@avighna.test':'Meera · QA','asha.ba@avighna.test':'Asha · Business Analyst','people.hr@avighna.test':'People Team · Fictional HR','nisha.dev@avighna.test':'Nisha · Frontend','rohan.lead@avighna.test':'Rohan · Technical Lead','kabir.devops@avighna.test':'Kabir · DevOps'};
+function attached(){return Array.isArray(mail.draftFiles)?mail.draftFiles:[];}
+function sentMessages(){return Array.isArray(mail.sentList)?mail.sentList:mail.sent?[{...mail.sent,id:'legacy',qa:true}]:[];}
+function rememberSent(record){
+ const next=[record,...sentMessages()].slice(0,12);
+ while(next.length>1&&JSON.stringify(next).length>1250000)next.pop();
+ mail.sentList=next;saveMail();
+}
+function draftView(){
+ const wrap=$('devMailChips');wrap.replaceChildren();
+ for(const file of attached()){const chip=document.createElement('span'),name=document.createElement('span'),b=document.createElement('button');chip.className='sim-mail-chip';name.textContent=file.name;b.type='button';b.textContent='×';b.setAttribute('aria-label','Remove '+file.name);b.onclick=()=>{mail.draftFiles=attached().filter(x=>x.id!==file.id);saveMail();draftView();};chip.append(name,b);wrap.append(chip);}
+}
+function openCompose(){if(!mail.signedIn)return;$('devCompose').hidden=false;$('devComposeFeedback').textContent='';draftView();$('devTo').focus();}
+function closeCompose(){if(picker.open)picker.close();$('devCompose').hidden=true;if(!devMail.hidden)$('devMailCompose')?.focus();}
+function clearDraft(){for(const id of ['devTo','devSubject','devBody']){mail[id]='';$(id).value='';}mail.attached=false;$('devAttach').checked=false;mail.draftFiles=[];saveMail();draftView();}
+function pickerView(){
+ const nav=$('devMailPickerFolders'),files=$('devMailPickerFiles'),status=$('devMailPickerStatus'),add=$('devMailPickerAttach');nav.replaceChildren();files.replaceChildren();
+ $('devMailPickerPath').textContent='This game › '+mailFolder;status.textContent='Only files saved in this game are available.';add.disabled=!mailFileId;
+ for(const folder of ['Desktop','Documents','Downloads']){const b=document.createElement('button');b.type='button';b.textContent=folder;b.setAttribute('aria-pressed',String(folder===mailFolder));b.onclick=()=>{mailFolder=folder;mailFileId='';pickerView();};nav.append(b);}
+ const rows=window.AvighnaWritingApps.mailFileList(mailFolder);if(!rows.length){const empty=document.createElement('p');empty.textContent='This in-game folder is empty.';files.append(empty);}
+ for(const file of rows){const row=document.createElement('button'),label=document.createElement('span'),type=document.createElement('small');row.type='button';row.setAttribute('aria-pressed',String(mailFileId===file.id));label.textContent=file.name;type.textContent=file.type;row.append(label,type);row.onclick=()=>{mailFileId=file.id;for(const b of files.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===row));add.disabled=false;};row.ondblclick=()=>{mailFileId=file.id;attachSelected();};files.append(row);}
+}
+function attachSelected(){
+ if(!mailFileId)return;const status=$('devMailPickerStatus'),files=attached();
+ if(files.some(f=>f.id===mailFileId)){status.textContent='This file already has a snapshot in the draft.';return;}
+ if(files.length>=6){status.textContent='Remove an attachment before adding another. Max six virtual files.';return;}
+ const snapshot=window.AvighnaWritingApps.mailSnapshot(mailFileId);
+ if(snapshot&&JSON.stringify([...files,snapshot]).length>400000){status.textContent='The draft attachments are too large. Choose fewer or smaller virtual files.';return;}
+ if(!snapshot){status.textContent='This file is unavailable or too large for an in-game attachment.';return;}
+ mail.draftFiles=[...files,snapshot];saveMail();draftView();picker.close();$('devMailPick').focus();
+}
+$('devMailCompose').onclick=openCompose;$('devComposeClose').onclick=()=>{closeCompose();mailbox();};
+$('devMailDiscard').onclick=()=>{if(isDraft()&&!confirm('Discard this in-game draft?'))return;clearDraft();closeCompose();mailbox();};
+$('devMailPick').onclick=()=>{mailFileId='';pickerView();picker.showModal();};
+$('devMailPickerClose').onclick=()=>picker.close();$('devMailPickerAttach').onclick=attachSelected;
+function isDraft(){return !!(mail.devTo||mail.devSubject||mail.devBody||mail.attached||attached().length);}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker.open&&!devMail.hidden&&!$('devCompose').hidden){closeCompose();mailbox();}});
 for(const b of document.querySelectorAll('[data-folder]'))b.onclick=()=>{activeMailFolder=b.dataset.folder;activeMailItem='';mailPane('threads');mailbox();};
 function mailbox(){
  $('devLogin').hidden=!!mail.signedIn;$('devMailbox').hidden=!mail.signedIn;
@@ -81,14 +102,22 @@ function mailbox(){
  const title={inbox:'Inbox',sent:'Sent',drafts:'Drafts'}[activeMailFolder];$('devFolderTitle').textContent=title;
  for(const b of document.querySelectorAll('[data-folder]'))b.setAttribute('aria-current',b.dataset.folder===activeMailFolder?'page':'false');
  const entry=mail.reply?{id:'qa',title:mail.reply.title,from:'Meera · QA',body:mail.reply.message,fix:mail.reply.title==='Changes requested'}:{id:'qa',title:'QA handoff instructions',from:'Meera · QA',body:'When your change is ready, attach the current project snapshot and tell me what to verify.'};
- const ba=[{id:'ba-crs',title:'Approved customer requirements · CRS',from:'Asha Rao · Business Analyst',body:'Welcome to Meridian. Here is the client’s approved requirements summary. Open the PDF reading copy before refining the ticket workflow.',ref:{name:'CRS.pdf',kind:'pdf'}},{id:'ba-srs',title:'Technical requirements handoff · SRS',from:'Asha Rao · Business Analyst',body:'The approved software requirements explain what the current team should build and which checks QA will run. I attached the actual Word document; Writer can show a read-only preview or download the original.',ref:{name:'SRS.docx',kind:'srs'}}];
- const threads=activeMailFolder==='inbox'?[entry,...ba]:activeMailFolder==='sent'&&mail.sent?[{id:'sent',title:mail.sent.subject,from:'You · to Meera',body:mail.sent.body+'\n\nAttached: current project snapshot'+(mail.sent.attachment?', '+mail.sent.attachment:''),attachment:mail.sent.attachment}]:activeMailFolder==='drafts'&&(mail.devSubject||mail.devBody)?[{id:'draft',title:mail.devSubject||'Untitled draft',from:'Saved locally',body:mail.devBody||'',draft:true}]:[];
+ const incoming=[
+  {id:'ba-crs',title:'Approved customer requirements · CRS',from:'Asha Rao · Business Analyst',body:'Welcome to Meridian. Open or save the approved customer requirements before refining the ticket workflow.',refs:[{id:'crs',name:'CRS.pdf',preview:true}]},
+  {id:'ba-srs',title:'Technical requirements handoff · SRS',from:'Asha Rao · Business Analyst',body:'The approved software requirements describe the work and checks. Open the read-only preview or save a copy in the in-game Downloads folder.',refs:[{id:'srs',name:'SRS.docx',preview:true}]},
+  {id:'hr-onboard',title:'Welcome to the engineering floor',from:'People Team · Fictional HR desk',body:'Start with this welcome note and the sample screenshot of the training workstation. These attachments stay in the simulator.',refs:[{id:'welcome',name:'First-shift welcome.txt'},{id:'screenshot',name:'workstation-screenshot.png',preview:true}]}
+ ];
+ const threads=activeMailFolder==='inbox'?[entry,...incoming]:activeMailFolder==='sent'?sentMessages().map(item=>({id:item.id,title:item.subject,from:'You · to '+(localRecipients[item.to]??'Meera · QA'),body:item.body+(item.qa?'\n\nAttached: current project snapshot':''),files:item.files??[],legacy:item.attachment})):activeMailFolder==='drafts'&&isDraft()?[{id:'draft',title:mail.devSubject||'Untitled draft',from:'Saved in this game',body:mail.devBody||'',draft:true}]:[];
  const current=threads.find(x=>x.id===activeMailItem)??threads[0];
  for(const item of threads){const b=document.createElement('button'), t=document.createElement('b'), sender=document.createElement('span');b.type='button';b.setAttribute('aria-current',String(item===current));t.textContent=item.title;sender.textContent=item.from;b.append(t,sender);b.onclick=()=>{activeMailItem=item.id;mailPane('reading');mailbox();if(item.draft)openCompose();};inbox.append(b);}
  if(!threads.length){const empty=document.createElement('p');empty.textContent='No '+title.toLowerCase()+' messages yet.';inbox.append(empty);}
  $('devReadTitle').textContent=current?.title??'No message selected';$('devReadSender').textContent=current?.from??'';$('devReadBody').textContent=current?.body??'';$('devMailFix').hidden=!current?.fix;
- if(current?.ref){const b=document.createElement('button');b.type='button';b.textContent='Open attachment: '+current.ref.name;b.onclick=()=>{const os=window.AvighnaWorkstation;if(current.ref.kind==='pdf'){os.launch('browser');os.openBrowserDocument('crs-pdf');}else{os.launch('writer');window.AvighnaWritingApps.openSrs();}};readAtt.append(b);if(current.ref.kind==='pdf'){const link=document.createElement('a');link.href='./docs/CRS.pdf';link.download='CRS.pdf';link.textContent='Download bundled original PDF';readAtt.append(link);}}
- if(current?.attachment){const b=document.createElement('button');b.type='button';b.textContent='Download sent attachment';b.onclick=async()=>{try{const f=await attachmentStore(false);if(!f||f.name!==current.attachment)throw Error('Attachment is no longer available on this device.');const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(err){$('devMailStatus').textContent=err.message;}};readAtt.append(b);}
+ for(const ref of current?.refs||[]){const group=document.createElement('div'),label=document.createElement('strong'),save=document.createElement('button');group.className='sim-mail-attachment';label.textContent=ref.name;group.append(label);
+   if(ref.preview){const open=document.createElement('button');open.type='button';open.textContent='Open '+ref.name;open.onclick=()=>window.AvighnaWritingApps.viewBundledMail(ref.id);group.append(open);}
+   save.type='button';save.textContent='Download '+ref.name;save.onclick=()=>{const copy=window.AvighnaWritingApps.saveBundledMail(ref.id);mail.status=copy?copy.name+(copy.already?' is already in ':' saved to ')+'in-game Downloads.':'Could not save the in-game attachment.';saveMail();mailbox();};group.append(save);readAtt.append(group);
+ }
+ for(const file of current?.files||[]){const item=document.createElement('p');item.textContent='Sent virtual snapshot: '+file.name;readAtt.append(item);}
+ if(current?.legacy){const item=document.createElement('p');item.textContent='Previous attachment: '+current.legacy;readAtt.append(item);}
  if(current?.draft){const b=document.createElement('button');b.type='button';b.textContent='Continue draft';b.onclick=openCompose;readAtt.append(b);}
  $('devMailStatus').textContent=mail.status||'';$('devComposeFeedback').textContent=mail.status||'';
 }
@@ -100,7 +129,6 @@ for(const id of ['devTo','devSubject','devBody']){
 $('devAttach').checked=!!mail.attached;
 $('devAttach').onchange=()=>{mail.attached=$('devAttach').checked;saveMail();};
 $('devLogin').onclick=()=>{mail.signedIn=true;saveMail();mailbox();};
-$('devOptional').onchange=()=>{$('devFileLabel').textContent=$('devOptional').files[0]?'File stays local. Max 20 MB per simulated attachment.':'';};
 function openMail(){
  if(busy)return;
  showTool('mail');mailbox();window.scrollTo(0,0);
@@ -115,21 +143,21 @@ for(const button of document.querySelectorAll('[data-go="qa"]'))button.onclick=o
 $('devSend').onclick=async()=>{
  if(busy||!mail.signedIn)return;
  const to=$('devTo').value.trim().toLowerCase(),subject=$('devSubject').value.trim(),body=$('devBody').value.trim();
- if(to!=='meera.qa@avighna.test'||!subject||!body||!$('devAttach').checked){
-  mail.status='Use Meera’s desk address, add a subject and note, and attach the current project snapshot.';saveMail();mailbox();return;
+ const snapshot=$('devAttach').checked,qaHandoff=to==='meera.qa@avighna.test'&&snapshot;
+ if(!Object.hasOwn(localRecipients,to)||!subject||!body||(snapshot&&!qaHandoff)){
+  mail.status=snapshot&&!qaHandoff?'The QA project snapshot is only for Meera’s simulated QA desk.':'Choose an in-game recipient and enter a subject and message.';saveMail();mailbox();return;
  }
  if($('devSend').disabled)return;
- const file=$('devOptional').files[0];
- if(file&&file.size>20*1024*1024){$('devMailStatus').textContent='Choose an attachment under 20 MB.';$('devComposeFeedback').textContent=$('devMailStatus').textContent;return;}
+ const files=attached().map(f=>({...f})),record={id:crypto.randomUUID(),to,subject,body,files,qa:qaHandoff};
+ rememberSent(record);
+ if(!qaHandoff){mail.status='Sent to '+localRecipients[to]+' inside this simulator.';activeMailFolder='sent';activeMailItem=record.id;mailPane('reading');clearDraft();closeCompose();mailbox();return;}
  $('devSend').disabled=true;
  try{
-  if(file)await attachmentStore(true,file);
-  else if(mail.sent?.attachment)await attachmentStore(true,null);
-  mail.sent={subject,body,attachment:file?.name||''};mail.status='Meera is checking your submitted snapshot…';saveMail();mailbox();
+  mail.status='Meera is checking your submitted snapshot…';saveMail();mailbox();
   await runFromMeera();
   const failures=qa.filter(q=>!q.pass);
   mail.reply=qa.length===0?{title:'Test run interrupted',message:$('qaStatus').textContent||'The local test runtime did not return results.'}:failures.length?{title:'Changes requested',message:failures.map(q=>q.key+' · '+q.title+': '+q.actual).join('\n')+'\nOpen the project, fix the assigned issue, and send the updated snapshot.'}:{title:'API checks passed',message:'Your submitted snapshot passed all 9 API checks. Team release review is now available.'};
-  mail.status='Reply received in Inbox.';activeMailFolder='inbox';activeMailItem='qa';mailPane('reading');closeCompose();
+  mail.status='Reply received in Inbox.';activeMailFolder='inbox';activeMailItem='qa';mailPane('reading');clearDraft();closeCompose();
  }catch(err){mail.status='Handoff interrupted: '+err.message;}finally{$('devSend').disabled=false;saveMail();mailbox();}
 };
 startOffice($('devScene'),()=>!office.hidden&&$('officeConversation').hidden,{role:'engineering',leadActive:()=>!office.hidden}).catch(()=>{const p=document.createElement('p');p.textContent='3D is unavailable. You can still access the workstation.';p.style.margin='18px';$('devScene').append(p);});
