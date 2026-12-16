@@ -42,44 +42,86 @@ window.AvighnaWorkstation=(()=>{
  function activateOffice(active){document.body.classList.toggle('av-workstation',active);}
  function mountExtras(){window.AvighnaPaint.mount();}
 
+
  function mountBrowser(){
-   const records=[
-    {id:'crs-pdf',title:'Customer requirements attachment (CRS.pdf)',body:'Reading copy of the original fictional CRS for the Meridian Facilities ticket app.',url:'./docs/CRS.pdf',terms:'PDF CRS customer requirement Asha BA attachment',pdf:true},
-    {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets. Search, priority, status and customer acceptance.',url:'./docs/crs.html',terms:'customer client requirements brief tickets'},
-    {id:'srs',title:'Software Requirements (SRS)',body:'The requirements for the demo ticket app and expected validation behaviour.',url:'./docs/srs.html',terms:'validate app software requirements specification AV-101 AV-102'},
-    {id:'api',title:'API Contract',body:'Fictional API paths, request fields and status codes used in the training app.',url:'./docs/api-contract.md',terms:'API endpoints contract JSON request HTTP documentation',text:true},
-    {id:'release',title:'Meridian Release Checklist (PDF)',body:'A fictional handoff reference: developer self-check, QA, lead sign-off and optional DevOps checks.',url:'./docs/meridian-release-checklist.pdf',terms:'pdf release checklist qa handoff docker devops developer lead',pdf:true},
+   const docs=[
+    {id:'crs-pdf',title:'Customer requirements (CRS.pdf)',body:'The original fictional customer requirements from Asha Rao.',url:'./docs/CRS.pdf',tags:'pdf crs customer requirements asha ba attachment',pdf:true},
+    {id:'crs',title:'Client Requirements (CRS)',body:'What Meridian staff need to file and resolve facilities tickets.',url:'./docs/crs.html',tags:'customer client requirements brief tickets'},
+    {id:'srs',title:'Software Requirements (SRS)',body:'Ticket validation, status filtering and what QA checks.',url:'./docs/srs.html',tags:'software requirements specification srs qa av-101 av-102'},
+    {id:'api',title:'API Contract',body:'Fictional API paths, request fields and response codes for Meridian.',url:'./docs/api-contract.md',tags:'api endpoints contract json request http documentation',text:true},
+    {id:'release',title:'Meridian Release Checklist (PDF)',body:'Developer self-check, QA, lead sign-off and the optional DevOps handoff.',url:'./docs/meridian-release-checklist.pdf',tags:'pdf release checklist qa handoff docker devops developer lead',pdf:true},
+    {id:'docker',title:'Docker Compose · training guide',body:'Check service status and logs in the simulator’s Docker / DevOps app. It does not start real containers or use the host network.',tags:'docker compose containers logs devops terminal app-port setup install software',info:'From the in-game Desktop, open Docker / DevOps. Use the incident brief, logs and configuration to identify the service port mismatch before verifying the health endpoint.'},
+    {id:'editor',title:'Code Editor · live preview',body:'Edit the Meridian portal. Use npm run dev in the simulated terminal to load your practice app here.',tags:'vs code vscode visual studio code editor ide frontend npm run dev software install',info:'Open Code Editor on the Desktop, select frontend.html and use npm run dev or dev run. These exact shortcuts start the in-game preview only; they do not run npm or a shell on your device.'},
+    {id:'bi',title:'Power BI · software reference',body:'A real analytics product, represented here by a local reference only.',tags:'power bi powerbi analytics dashboard software download install',info:'Power BI is not installed or downloadable from this simulator. This entry is only a bundled search example; no external website or account is opened.'}
    ];
-   const input=$('devBrowserQuery'), results=$('devBrowserResults'), display=$('devBrowserDisplay'), frame=$('devBrowserFrame'), address=$('devBrowserAddress'), download=$('devBrowserDownload'), trail=[];
-   let offset=-1,renderSeq=0;
-   function nav(item){trail.splice(offset+1);trail.push(item);offset=trail.length-1;render();}
-   function addResult(r){const article=document.createElement('article'), b=document.createElement('button'), p=document.createElement('p');b.type='button';b.textContent=r.title;b.onclick=()=>nav({record:r});p.textContent=r.body;article.append(b,p);results.append(article);}
-   async function render(){
-    const seq=++renderSeq;const t=trail[offset];if(!t)return;
-    $('devBrowserBack').disabled=offset<=0;$('devBrowserNext').disabled=offset>=trail.length-1;
-    results.replaceChildren();display.hidden=true;frame.hidden=true;frame.removeAttribute('src');download.hidden=true;$('devBrowserPreview').hidden=!t.preview;
-    if(t.preview){address.textContent='avighna://local/meridian';return;}
-    if(t.record){
-      const r=t.record;address.textContent='avighna://training/'+r.id;
-      download.href=r.url;download.download=r.url.split('/').at(-1);download.hidden=false;download.textContent=r.pdf?'Download PDF':'Download file';
-      if(r.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const file=await fetch(r.url);if(!file.ok)throw Error('unavailable');const data=await file.text();if(renderSeq===seq)display.textContent=data;}catch{if(renderSeq===seq)display.textContent='Could not read this bundled reference. You can still try downloading it.';}}
-      else{frame.title=r.title;if(r.pdf)frame.removeAttribute('sandbox');else frame.setAttribute('sandbox','');frame.src=r.url;frame.hidden=false;}
-    }else {
-      const query=t.query??'';input.value=query;address.textContent=query?'avighna://training/search':'avighna://training/home';
-      const tokens=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      const matches=records.filter(r=>tokens.every(k=>(r.title+' '+r.body+' '+r.terms).toLowerCase().includes(k)));
-      const title=document.createElement('h3');title.textContent=query?(matches.length?'Training results':'No bundled results'):'Training knowledge base';results.append(title);
-      if(!matches.length){const tip=document.createElement('p');tip.textContent='Try “QA”, “PDF”, “API” or “requirements”. This office browser does not access the public internet.';results.append(tip);}
-      matches.forEach(addResult);
-    }
+   const q=$('devBrowserQuery'),results=$('devBrowserResults'),display=$('devBrowserDisplay'),frame=$('devBrowserFrame'),suggest=$('devBrowserSuggestions'),home=$('devBrowserHome'),entry=$('devBrowserAddress'),strip=$('devBrowserTabs'),preview=$('devBrowserPreview');
+   let serial=0,current=0,revision=0,activeSuggestion=-1;
+   const homeEntry=()=>({type:'home'});
+   const tabs=[{id:serial,trail:[homeEntry()],idx:0}];
+   const tab=()=>tabs.find(t=>t.id===current);
+   const state=()=>tab().trail[tab().idx];
+   const words=s=>s.toLowerCase().match(/[\p{L}\p{N}-]+/gu)||[];
+   const ignore=new Set(['a','the','how','what','do','i','to','about','for','and','can','is','my','it','use','me','please','search','google','get']);
+   function matches(query){
+    const tokens=words(query).filter(w=>!ignore.has(w));if(!tokens.length)return [];
+    return docs.filter(d=>tokens.every(t=>words(d.title+' '+d.tags).some(w=>w===t||(t.length>=3&&w.startsWith(t)))));
    }
-   $('devBrowserSearch').addEventListener('submit',e=>{e.preventDefault();nav({query:input.value.trim()});});
-   $('devBrowserBack').onclick=()=>{if(offset>0){offset--;render();}};
-   $('devBrowserNext').onclick=()=>{if(offset<trail.length-1){offset++;render();}};
-   $('devBrowserReset').onclick=()=>nav({query:''});
-   openBrowserDocument=id=>{const record=records.find(x=>x.id===id);if(record)nav({record});};
-   openPreview=()=>{if(!trail[offset]?.preview)nav({preview:true});};
-   nav({query:''});
+   const title=s=>s.type==='doc'?s.doc.title:s.type==='search'?s.query:s.type==='preview'?'Meridian app':'New tab';
+   function go(s){const t=tab();t.trail.splice(t.idx+1);t.trail.push(s);t.idx=t.trail.length-1;render();}
+   function newTab(){current=++serial;tabs.push({id:current,trail:[homeEntry()],idx:0});render();q.focus();}
+   function closeTab(id){
+    if(tabs.length===1){go(homeEntry());return;}
+    const at=tabs.findIndex(x=>x.id===id);tabs.splice(at,1);if(current===id)current=tabs[Math.max(0,at-1)].id;
+    render();strip.querySelector('[aria-pressed="true"]')?.focus();
+   }
+   function drawTabs(){
+    strip.replaceChildren();for(const t of tabs){const wrap=document.createElement('div'),choose=document.createElement('button'),close=document.createElement('button');choose.type=close.type='button';
+     wrap.className='sim-tab';choose.textContent=title(t.trail[t.idx]);choose.setAttribute('aria-pressed',String(t.id===current));choose.onclick=()=>{current=t.id;render();strip.querySelector('[aria-pressed="true"]')?.focus();};
+     close.textContent='×';close.className='sim-tab-close';close.setAttribute('aria-label','Close '+choose.textContent);close.onclick=()=>closeTab(t.id);wrap.append(choose,close);strip.append(wrap);}
+    const add=document.createElement('button');add.type='button';add.id='devBrowserNewTab';add.textContent='+';add.setAttribute('aria-label','New tab');add.onclick=newTab;strip.append(add);
+   }
+   function hideSuggestions(){suggest.hidden=true;activeSuggestion=-1;q.setAttribute('aria-expanded','false');}
+   function accept(query){const value=String(query).trim().slice(0,140);if(value)go({type:'search',query:value});else go(homeEntry());q.blur();}
+   function suggestQuery(){
+    const input=q.value.trim(),choices=input?matches(input).slice(0,4).map(d=>({label:d.title,run:()=>go({type:'doc',doc:d})})):docs.slice(0,3).map(d=>({label:d.title,run:()=>go({type:'doc',doc:d})}));
+    if(input)choices.unshift({label:'Search locally: '+input,run:()=>accept(input)});
+    suggest.replaceChildren();activeSuggestion=-1;
+    for(const choice of choices){const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{choice.run();q.blur();};suggest.append(b);}
+    suggest.hidden=!choices.length;q.setAttribute('aria-expanded',String(choices.length>0));
+   }
+   function addResult(d){const row=document.createElement('article'),head=document.createElement('small'),b=document.createElement('button'),p=document.createElement('p');head.textContent=d.info?'Local software reference':'Bundled company library';b.type='button';b.textContent=d.title;b.onclick=()=>go({type:'doc',doc:d});p.textContent=d.body;row.append(head,b,p);results.append(row);}
+   async function render(){
+    const ticket=++revision,s=state();drawTabs();hideSuggestions();
+    const t=tab();$('devBrowserBack').disabled=t.idx===0;$('devBrowserNext').disabled=t.idx===t.trail.length-1;
+    results.replaceChildren();results.hidden=s.type!=='search';display.hidden=true;frame.hidden=true;frame.removeAttribute('src');preview.hidden=s.type!=='preview';home.hidden=s.type!=='home';
+    entry.dataset.page=s.type;
+    q.value=s.type==='search'?s.query:s.type==='doc'?'avighna://training/'+s.doc.id:s.type==='preview'?'avighna://local/meridian':'';
+    if(s.type==='home'||s.type==='preview')return;
+    if(s.type==='search'){
+      const matched=matches(s.query),heading=document.createElement('h2');heading.textContent='Results for “'+s.query+'”';results.append(heading);
+      if(!matched.length){const tip=document.createElement('p');tip.textContent='No bundled results for this search. Try “requirements”, “API”, “Docker” or “Power BI”. This simulation cannot open websites, sign in, install software or download from search.';results.append(tip);}
+      else matched.forEach(addResult);return;
+    }
+    const d=s.doc;if(d.info){display.hidden=false;display.textContent=d.title+'\n\n'+d.info;return;}
+    if(d.text){display.hidden=false;display.textContent='Loading bundled reference…';try{const r=await fetch(d.url);if(!r.ok)throw Error();const v=await r.text();if(ticket===revision)display.textContent=v;}catch{if(ticket===revision)display.textContent='This bundled reference could not be opened.';}return;}
+    frame.title=d.title;if(d.pdf)frame.removeAttribute('sandbox');else frame.setAttribute('sandbox','');frame.src=d.pdf?d.url+'#toolbar=0&navpanes=0':d.url;frame.hidden=false;
+   }
+   $('devBrowserSearch').onsubmit=e=>{e.preventDefault();if(activeSuggestion>=0&&!suggest.hidden&&suggest.children[activeSuggestion]){suggest.children[activeSuggestion].click();return;}accept(q.value);};
+   q.oninput=suggestQuery;q.onfocus=()=>{q.select();suggestQuery();};q.onblur=e=>{if(!suggest.contains(e.relatedTarget))hideSuggestions();};
+   q.onkeydown=e=>{
+     if(e.key==='Escape'){hideSuggestions();return;}
+     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(suggest.hidden)suggestQuery();const items=[...suggest.children];if(!items.length)return;activeSuggestion=e.key==='ArrowDown'?(activeSuggestion+1)%items.length:(activeSuggestion<1?items.length-1:activeSuggestion-1);items.forEach((b,i)=>b.classList.toggle('sim-suggest-active',i===activeSuggestion));items[activeSuggestion].scrollIntoView({block:'nearest'});}
+     if(e.key==='Tab'&&!suggest.hidden&&suggest.firstElementChild){e.preventDefault();suggest.firstElementChild.focus();}
+   };
+   suggest.addEventListener('focusout',e=>{if(!suggest.contains(e.relatedTarget)&&e.relatedTarget!==q)hideSuggestions();});
+   $('devBrowserBack').onclick=()=>{if(tab().idx>0){tab().idx--;render();}};
+   $('devBrowserNext').onclick=()=>{if(tab().idx<tab().trail.length-1){tab().idx++;render();}};
+   $('devBrowserReset').onclick=()=>go(homeEntry());
+   $('devBrowserHomeSearch').onsubmit=e=>{e.preventDefault();accept($('devBrowserHomeQuery').value);};
+   for(const b of home.querySelectorAll('[data-local-query]'))b.onclick=()=>accept(b.dataset.localQuery);
+   openBrowserDocument=id=>{const doc=docs.find(d=>d.id===id);if(doc)go({type:'doc',doc});};
+   openPreview=()=>{if(state().type!=='preview')go({type:'preview'});};
+   render();
  }
 
  function mount(callback){mountExtras();mountBrowser();window.AvighnaWritingApps.mount();

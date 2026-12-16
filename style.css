@@ -321,3 +321,52 @@
 @media(max-width:650px){.note-status{gap:6px;flex-wrap:wrap}.note-status #devNoteStatus{margin-left:0}.note-picker-folders{display:flex;gap:3px}.note-picker-folders>button{width:auto}.note-picker-entries{max-height:105px}.note-tabs-bar{padding-inline:6px}.note-app-name{font-size:.7rem}}
 
 .note-tabs-bar{height:42px;min-height:42px;flex:0 0 42px}#devNotePickerForm>header{height:auto;min-height:41px}#devNotePickerTitle{font-size:15px}
+#devBrowserPanel.sim-browser{padding:0;background:#202124;color:#edf0f5;overflow:auto}
+#devBrowserPanel [hidden]{display:none!important}
+.sim-browser-chrome{position:sticky;top:0;z-index:3;background:#22242a;box-shadow:0 1px 0 #3f424b}
+.sim-browser-tabs{display:flex;gap:4px;align-items:end;min-height:40px;padding:5px 8px 0;overflow-x:auto;scrollbar-width:thin}
+.sim-tab{display:flex;align-items:center;border-radius:10px 10px 0 0;flex:0 0 auto;max-width:185px;background:#2b2e35}
+.sim-browser-tabs button,.sim-browser-navigation button{background:transparent;border:0;box-shadow:none;margin:0;color:#e7ebf3;font-size:.89rem;white-space:nowrap}
+.sim-tab button:first-child{min-width:82px;max-width:153px;overflow:hidden;text-overflow:ellipsis;padding:6px 10px;text-align:left}
+.sim-tab:has([aria-pressed=true]){background:#3b3e47}
+.sim-tab-close{padding:4px 7px}
+#devBrowserNewTab{min-width:31px;font-size:1.15rem;padding:1px 7px}
+.sim-browser-navigation{display:flex;gap:6px;align-items:center;padding:5px 11px 6px;background:#3b3e47}
+.sim-browser-navigation>button{width:34px;min-width:34px;font-size:1.1rem;padding:3px 5px}
+.sim-browser-navigation button:hover,.sim-browser-tabs button:hover{background:#565b66;border-radius:7px}
+.sim-browser-navigation button:disabled{opacity:.41}
+#devBrowserAddress{position:relative;flex:1;min-width:0}
+#devBrowserSearch{margin:0;gap:2px;border-radius:25px;padding:0 4px;background:#282b32}
+#devBrowserSearch:focus-within{box-shadow:0 0 0 2px #83a9eb}
+#devBrowserSearch input{border:0;background:transparent;color:#f4f6fb;margin:0;flex:1;min-width:0;min-height:34px;font-size:15px;padding:4px 8px;outline:0}
+#devBrowserSearch input::placeholder,#devBrowserHomeSearch input::placeholder{color:#bec6d6}
+#devBrowserSearch button{padding:4px 9px;font-size:1rem}
+.sim-browser-tag{background:#524b3c;border:1px solid #837045;border-radius:11px;padding:2px 8px;color:#fff0c3;font-size:.72rem;white-space:nowrap}
+#devBrowserSuggestions{background:#2d3038;border:1px solid #555d6c;border-radius:0 0 10px 10px;position:absolute;top:100%;left:2px;right:2px;max-height:220px;overflow:auto;box-shadow:0 7px 12px #0006}
+#devBrowserSuggestions button{display:block;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;padding:8px 12px;border-radius:0}
+#devBrowserSuggestions button:is(:hover,.sim-suggest-active,:focus-visible){background:#474e60}
+.sim-browser-home{text-align:center;padding:clamp(24px,10vh,78px) 14px 30px;color:#eff3fd}
+.sim-home-mark{font-size:2rem;font-weight:750;color:#8cb9ff;line-height:1}
+.sim-browser-home h1{font-size:clamp(1.8rem,5.2vw,3rem);margin:8px 0 15px;letter-spacing:-.03em}
+#devBrowserHomeSearch{display:flex;gap:3px;align-items:center;max-width:550px;margin:auto;border:1px solid #69717c;border-radius:25px;padding:3px;background:#303239}
+#devBrowserHomeSearch input{color:#f5f7ff;flex:1;min-width:0;border:0;background:transparent;margin:0;font-size:16px;min-height:33px;padding:5px 10px}
+#devBrowserHomeSearch button,.sim-home-shortcuts button{color:#dbeaff;background:#414b60;border:1px solid #687387;box-shadow:none;white-space:nowrap}
+#devBrowserHomeSearch button{margin:0;padding:5px 12px;border-radius:20px}
+.sim-home-shortcuts{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:14px 0}
+.sim-home-shortcuts button{margin:0;padding:4px 9px;border-radius:15px;font-size:.83rem}
+.sim-browser-home p{color:#c4cbd9;font-size:.86rem;margin:16px 0 0}
+#devBrowserPanel.sim-browser :is(#devBrowserResults,#devBrowserDisplay,#devBrowserPreview){max-width:980px;margin:0 auto;padding:16px clamp(10px,4vw,31px);overflow-wrap:anywhere}
+#devBrowserPanel.sim-browser #devBrowserResults h2{font-size:1.2rem;margin-top:0}
+#devBrowserPanel.sim-browser #devBrowserResults article{display:block;background:none;border:0;border-bottom:1px solid #474b55;padding:12px 0;margin:0}
+#devBrowserResults article small{display:block;color:#c1c8d6}
+#devBrowserPanel.sim-browser #devBrowserResults article button{border:0;background:transparent;color:#9bc4ff;box-shadow:none;white-space:normal;text-align:left;padding:4px 0;margin:0;font-size:1.04rem}
+#devBrowserPanel.sim-browser #devBrowserResults article button:hover{text-decoration:underline}
+#devBrowserPanel.sim-browser #devBrowserResults article p{color:#d6dce7;margin:3px 0}
+#devBrowserPanel.sim-browser #devBrowserFrame{display:block;height:min(67vh,760px);width:calc(100% - 20px);margin:12px 10px}
+#devBrowserPanel.sim-browser #devBrowserDisplay{white-space:pre-wrap;word-break:break-word}
+@media(max-width:600px){
+ .sim-browser-navigation{gap:1px;padding-inline:4px}.sim-browser-navigation>button{min-width:29px;width:29px}.sim-browser-tag{padding-inline:3px;font-size:.65rem}.sim-tab button:first-child{max-width:104px;min-width:61px;font-size:.75rem}
+ #devBrowserSearch input{font-size:16px;padding:3px 4px}#devBrowserSearch button{padding-inline:5px}.sim-browser-home{padding-top:33px}
+}
+
+.av-workstation #devBrowserPanel.sim-browser{position:fixed;inset:34px 0 58px;z-index:11;width:100%;max-width:none;margin:0;border-radius:0;border:0}
