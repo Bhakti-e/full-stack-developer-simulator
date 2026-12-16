@@ -67,7 +67,7 @@ window.AvighnaWritingApps=(()=>{
   for(const target of [title,edit]){target.addEventListener('input',debounce);target.addEventListener('blur',persist);}
   for(const control of [paper,margin,zoom])control.onchange=()=>{layout();persist();};
   for(const b of document.querySelectorAll('[data-writer-ribbon]'))b.onclick=()=>{persist();tab(b.dataset.writerRibbon);};
-  q('devWriterBack').onclick=()=>tab('home');q('devWriterRecent').onclick=()=>backstage('recent');q('devWriterDownloadCopy').onclick=()=>backstage('export');q('devWriterSaveAs').onclick=pickerOpen;q('devWriterFileSave').onclick=()=>{quickSave();tab('home');};
+  q('devWriterBack').onclick=()=>tab('home');q('devWriterRecent').onclick=()=>backstage('recent');q('devWriterDownloadCopy').onclick=()=>backstage('export');q('devWriterSaveAs').onclick=pickerOpen;q('devWriterFileSave').onclick=()=>{if(quickSave())tab('home');};
   layout();count();
   document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&edit.contains(s.anchorNode)&&edit.contains(s.focusNode))range=s.getRangeAt(0).cloneRange();});
   function doFormat(command,value){
@@ -93,8 +93,9 @@ window.AvighnaWritingApps=(()=>{
   function writeVirtual(file,items){return set(virtualKey,JSON.stringify([file,...items.filter(x=>x.id!==file.id)]));}
   function quickSave(){
     const items=virtualFiles(),file=items.find(x=>x.id===virtualId&&x.kind!=='note');
-    const ok=!file||writeVirtual({...file,...payload()},items);persist();
-    if(!ok)status.textContent='Could not update the saved file; download a copy.';
+    if(!file){pickerOpen();return false;}
+    const ok=writeVirtual({...file,...payload()},items);persist();
+    status.textContent=ok?'Saved in '+file.folder+' as '+fileLabel(file):'Could not update the saved file; download a copy.';
     return ok;
   }
   q('devPickerClose').onclick=q('devPickerCancel').onclick=()=>dialog.close();
