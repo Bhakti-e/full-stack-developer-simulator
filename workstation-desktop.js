@@ -11,6 +11,7 @@ window.AvighnaWorkstation=(()=>{
   ['notepad','Notepad','Plain-text notes','≡','#f4ca83'],
   ['docs','Project Docs','Folder: CRS, SRS and API contract PDFs','','#ffcf57'],
   ['browser','Browser','Bundled training library','◉','#88c7ed'],
+  ['figma','Figma','Open Design and FigJam inside the in-game Browser','','#bba4ee'],
   ['devops','Docker Desktop','Containers, images, volumes and builds','','#1686e6'],
   ['database','Database Workspace','Query the Meridian SQLite practice database','▤','#92b9ed'],
   ['illustrator','Illustrator Practice','Draw and export vector artwork','Ai','#743100'],
@@ -18,6 +19,8 @@ window.AvighnaWorkstation=(()=>{
   ['dashboard','Work Dashboard','Sprint, tickets and report','▦','#b6d389'],
  ];
  const launcherMarks={
+  figma:'<path fill="#f24e1e" d="M13 2h7v12h-7a6 6 0 0 1 0-12Z"/><path fill="#ff7262" d="M20 2h7a6 6 0 0 1 0 12h-7Z"/><path fill="#a259ff" d="M13 14h7v12h-7a6 6 0 0 1 0-12Z"/><circle cx="26" cy="20" r="6" fill="#1abcfe"/><path fill="#0acf83" d="M13 26h7v6a6 6 0 1 1-7-6Z"/>',
+
   notepad:'<path fill="#1c718a" d="M5 8h29v25c0 2-1 4-3 4H8c-2 0-3-2-3-4z"/><path fill="#ebfbff" d="M8 30h26v4c0 1.7-1.1 3-3 3H9c-1.7 0-3-1.3-3-3v-3z"/><path fill="#be7550" d="M7 35h26v1.1c-.5.6-1.2.9-2 .9H9c-1.1 0-1.7-.4-2-1z"/><rect x="5" y="6" width="29" height="27" rx="2.6" fill="#50d1ea"/><path fill="#7feafb" d="M7.6 6h23.8c1.4 0 2.6 1 2.6 2v.9H5V8.5C5 7.1 6.2 6 7.6 6z"/><path fill="none" stroke="#176984" stroke-width="2.25" stroke-linecap="round" d="M10.2 8V5.4c0-1.2 1-2.1 2.2-2.1s2.2.9 2.2 2.1V8m1.9 0V5.4c0-1.2 1-2.1 2.2-2.1s2.2.9 2.2 2.1V8m1.9 0V5.4c0-1.2 1-2.1 2.2-2.1s2.2.9 2.2 2.1V8m1.9 0V5.4c0-1.2 1-2.1 2.2-2.1s2.2.9 2.2 2.1V8"/><path fill="none" stroke="#168ca6" stroke-width="1.7" stroke-linecap="round" d="M11 15h17m-17 5h17m-17 5h17"/>',
   recycle:'<path fill="#d1e8f4" d="m5 11 3 22c.3 2.2 2 3.4 4.4 3.6h15.2c2.4-.2 4.1-1.4 4.4-3.6l3-22z"/><path fill="#b0ccda" d="m22 12-1 24.6h6.6c2.4-.2 4.1-1.4 4.4-3.6l3-22z" opacity=".7"/><ellipse cx="20" cy="11" rx="15" ry="5" fill="#9cb9c8"/><path fill="#f5fbff" stroke="#a9bdcb" stroke-width=".9" d="m10 9 5-5 7 1 4 4-3 5-6-1-5 1z"/><path fill="#dcebf4" stroke="#a9bdcb" stroke-width=".9" d="m21 9 5-4 5 2 1 5-5 2-5-1z"/><path fill="none" stroke="#e8f6ff" stroke-width="1.5" d="M5.6 12.5c4.3 4.2 23 4.2 28.8 0"/><path fill="none" stroke="#7198ae" stroke-width=".8" d="M5 11l3 22c.3 2.2 2 3.4 4.4 3.6h15.2c2.4-.2 4.1-1.4 4.4-3.6l3-22"/><path fill="#216eaf" d="m19 17 3.5 2-1.3 2.4-.8-.5-1.1-1.8-1.6 2.7-2-1.2 1.5-2.6c.4-.7 1.1-1 1.8-1zm7.5 5.2 1.5 2.7c.4.7.2 1.5-.4 2.1l-3.7 1.7-1.3-2.4.8-.4 2.2-.1-1.6-2.7zm-10.8.9 2.7 1.4-.5.7-1.8 1.2 3.1.1v2.4l-3-.1c-.8 0-1.5-.6-1.7-1.4z"/>',
   paint:'<path fill="#1365c5" d="M18 5C8 5 2 12 2 20c0 9 7 15 15 15 5 0 7-2 7-5 0-2-2-3-2-5 0-3 3-4 6-4 4 0 7-2 7-5C35 9 27 5 18 5Z"/><path fill="#43a7ff" d="M18 5C8 5 2 12 2 20c0 6 4 10 9 12 2 1 5 1 8 0-2-2-2-5 0-8 3-5 8-5 12-7 2-1 3-2 3-4C32 8 26 5 18 5Z"/><circle cx="10" cy="15" r="3" fill="#f0486e"/><circle cx="17" cy="11" r="2.9" fill="#ffd457"/><circle cx="25" cy="13" r="2.9" fill="#4cdb9f"/><circle cx="8" cy="23" r="2.7" fill="#e7faff"/><circle cx="15" cy="28" r="2.5" fill="#bd89ff"/><path d="M25 30 36 14" stroke="#2a3c56" stroke-width="4.1" stroke-linecap="round"/><path d="M27 28 32 21" stroke="#d4e6f3" stroke-width="3.7" stroke-linecap="round"/><path fill="#ffbd7c" d="M27 28c-5-1-7 2-6 6 0 1-1 2-1 3 5 0 8-3 8-6z"/><path fill="#fc825c" d="M20 37c3-1 5-3 5-6l2 1c0 2-4 5-7 5z"/>',
@@ -36,7 +39,9 @@ window.AvighnaWorkstation=(()=>{
  let selected='',lastTap={id:'',at:0},dispatch=()=>{},allowSwitch=()=>true,closeBrowser=()=>{},refreshBrowser=()=>{},openBrowserDocument=()=>{},openPreview=()=>{},openRepoLink=()=>{};const running=new Set();
  function choose(id){selected=id;for(const icon of $('devDesktopIcons').querySelectorAll('button'))icon.setAttribute('aria-pressed',String(icon.dataset.app===id));$('devDesktopOpen').disabled=!selected;$('devDesktopOpen').textContent=id?'Open '+tools.find(x=>x[0]===id)[1]:'Open selected app';}
  function launch(id){
-   if(!allowSwitch()||!tools.some(x=>x[0]===id))return;lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
+   if(!allowSwitch()||!tools.some(x=>x[0]===id))return;
+   if(id==='figma'){launch('browser');if(document.body.dataset.devWindow==='browser')openBrowserDocument('figma-practice');return;}
+   lastTap={id:'',at:0};running.add(id);setStart(false);dispatch(id);
  }
  function setStart(open){$('devStartMenu').hidden=!open;$('devStart').setAttribute('aria-expanded',String(open));}
  function renderRunning(app){const list=$('devRunningApps');list.replaceChildren();for(const id of running){const b=document.createElement('button');b.type='button';b.textContent=tools.find(t=>t[0]===id)[1];b.title='Switch to '+b.textContent;b.setAttribute('aria-current',String(id===app));b.onclick=()=>launch(id);list.append(b);}}

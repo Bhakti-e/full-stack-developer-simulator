@@ -31,3 +31,21 @@
 #devIllustrator dialog form{display:grid;gap:8px;margin-top:10px}
 #devIllustrator .iv-recent{display:block;margin:5px 0;width:100%}
 @media(max-width:760px){#devIllustrator .iv-body{grid-template-columns:minmax(0,1fr)}#devIllustrator .iv-tools{flex-direction:row;overflow-x:auto}#devIllustrator .iv-tools button{flex:none;min-height:44px}#devIllustrator .iv-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}}
+
+/* Keep the actual workspace inside the title bar and taskbar, not behind them. */
+.av-workstation #devIllustrator:not([hidden]){
+ position:fixed;inset:34px 0 58px;z-index:11;
+ display:flex;flex-direction:column;box-sizing:border-box;
+ width:100%;margin:0;border:0;border-radius:0;overflow:auto;
+}
+.av-workstation #devIllustrator :is(.iv-title,.iv-file,.iv-status){flex:none}
+.av-workstation #devIllustrator label{margin:0}
+@media(min-width:761px){
+ .av-workstation #devIllustrator .iv-body{flex:1;min-height:0}
+ .av-workstation #devIllustrator :is(.iv-tools,.iv-side){overflow:auto;min-height:0}
+ .av-workstation #devIllustrator .iv-stage{
+  display:flex;align-items:center;justify-content:center;min-height:0;
+  padding:clamp(8px,1.5vw,20px);container-type:size;
+ }
+ .av-workstation #devIllustrator #iv-board{width:min(100cqw,160cqh);height:auto;aspect-ratio:8/5;flex:none}
+}
