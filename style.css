@@ -615,3 +615,7 @@
 #devNotePanel #devNoteTabs .dev-note-tab-close{min-width:34px;padding:4px 7px;font-size:1rem;line-height:1}
 #devNoteTabs .dev-note-tab:has([aria-pressed=true]){background:var(--note-active)}
 #devRecycleEmpty{margin:0 0 .6rem}
+
+/* The 3D office/virtual desktop are viewports, not scrollable web pages. */
+html:has(body.av-workstation),html:has(#devOffice:not([hidden])){overflow:hidden}
+.av-workstation #devDesktop{scrollbar-width:none}
