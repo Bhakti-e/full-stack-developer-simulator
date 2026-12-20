@@ -53,6 +53,7 @@ window.AvighnaEngineeringDesign=(()=>{
    // Mark the player's workstation without taking over navigation.
    box(.49,.015,.19,1.78,.916,4.34,0xf2dda1);
    board(T,scene,1.72,1.24,3.523,.60,.32,(c,w,h)=>{c.fillStyle='#133830';c.fillRect(0,0,w,h);ink(c,'YOUR DESK',45,130,86,'#e3fff5','800');ink(c,'JUNIOR DEVELOPER',45,210,43,'#95d7c3');});
+   if(!window.AvighnaOfficeLayout){
    // Meeting-room glass, door trim and wall panels make the floor look like a real shared space.
    for(const x of [-7.25,-6.2,-5.15,-4.1]){
      box(.05,2.6,.07,x,1.48,-6.25,navy);
@@ -63,6 +64,7 @@ window.AvighnaEngineeringDesign=(()=>{
    box(2.66,.11,.82,-5.7,.81,-7.12,oak);
    for(const x of [-6.64,-4.76])box(.09,.76,.51,x,.4,-7.12,navy);
    board(T,scene,-5.74,2.3,-6.202,1.54,.82,(c,w,h)=>{c.fillStyle='#17323f';c.fillRect(0,0,w,h);ink(c,'MEETING 01',42,155,70,'#cfede8','800');ink(c,'Engineering huddle',45,230,45,'#a8c8c8');});
+   }
    board(T,scene,5.25,2.02,-7.86,3.1,1.64,(c,w,h)=>{
      c.fillStyle='#ecf0e8';c.fillRect(0,0,w,h);ink(c,'MERIDIAN  /  SPRINT BOARD',35,57,31,'#163b43','760');
      ['ASSIGNED','QA','RELEASE'].forEach((x,i)=>{const left=32+i*196;c.fillStyle='#d0ddd9';c.fillRect(left,85,184,220);ink(c,x,left+12,122,21,'#31545a');});
