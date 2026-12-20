@@ -166,9 +166,17 @@ let activeMailFolder='inbox',activeMailItem='';
 const mailPane=(pane)=>{$('devMailbox').dataset.mailPane=pane;};
 $('devMailBack').onclick=()=>mailPane('threads');
 const picker=$('devMailPicker');let mailFolder='Documents',mailFileId='';
-const localRecipients={'meera.qa@avighna.test':'Meera · QA','asha.ba@avighna.test':'Asha · Business Analyst','people.hr@avighna.test':'People Team · Fictional HR','nisha.dev@avighna.test':'Nisha · Frontend','rohan.lead@avighna.test':'Rohan · Technical Lead','kabir.devops@avighna.test':'Kabir · DevOps'};
+const selfRecipient='me@avighna.test';
+const localRecipients={[selfRecipient]:'Me · My inbox','meera.qa@avighna.test':'Meera · QA','asha.ba@avighna.test':'Asha · Business Analyst','people.hr@avighna.test':'People Team · Fictional HR','nisha.dev@avighna.test':'Nisha · Frontend','rohan.lead@avighna.test':'Rohan · Technical Lead','kabir.devops@avighna.test':'Kabir · DevOps'};
+$('devMailRecipients')?.append(new Option(localRecipients[selfRecipient],selfRecipient));
 function attached(){return Array.isArray(mail.draftFiles)?mail.draftFiles:[];}
 function sentMessages(){return Array.isArray(mail.sentList)?mail.sentList:mail.sent?[{...mail.sent,id:'legacy',qa:true}]:[];}
+function selfMessages(){return sentMessages().filter(item=>item.to===selfRecipient&&!item.qa);}
+window.AvighnaConferenceMailSource=()=>selfMessages().map(item=>({
+ id:item.id,subject:item.subject,body:item.body,sender:'You',
+ attachments:(item.files||[]).filter(f=>f?.format==='pptx'&&typeof f.body==='string')
+   .map(({id,name,body})=>({id,name,format:'pptx',body}))
+}));
 function rememberSent(record){
  const next=[record,...sentMessages()].slice(0,12);
  while(next.length>1&&JSON.stringify(next).length>1250000)next.pop();
@@ -215,7 +223,7 @@ function mailbox(){
   {id:'ba-srs',title:'Technical requirements handoff · SRS',from:'Asha Rao · Business Analyst',body:'The approved software requirements describe the work and checks. Open the read-only preview or save a copy in the in-game Downloads folder.',refs:[{id:'srs',name:'SRS.docx',preview:true}]},
   {id:'hr-onboard',title:'Welcome to the engineering floor',from:'People Team · Fictional HR desk',body:'Start with this welcome note and the sample screenshot of the training workstation. These attachments stay in the simulator.',refs:[{id:'welcome',name:'First-shift welcome.txt'},{id:'screenshot',name:'workstation-screenshot.png',preview:true}]}
  ];
- const threads=activeMailFolder==='inbox'?[entry,...incoming]:activeMailFolder==='sent'?sentMessages().map(item=>({id:item.id,title:item.subject,from:'You · to '+(localRecipients[item.to]??'Meera · QA'),body:item.body+(item.qa?'\n\nAttached: current project snapshot':''),files:item.files??[],snapshot:item.snapshot,legacy:item.attachment})):activeMailFolder==='drafts'&&isDraft()?[{id:'draft',title:mail.devSubject||'Untitled draft',from:'Saved in this game',body:mail.devBody||'',draft:true}]:[];
+ const threads=activeMailFolder==='inbox'?[...selfMessages().map(item=>({id:item.id,title:item.subject,from:'You',body:item.body,files:item.files??[],self:true})),entry,...incoming]:activeMailFolder==='sent'?sentMessages().map(item=>({id:item.id,title:item.subject,from:'You · to '+(localRecipients[item.to]??'Meera · QA'),body:item.body+(item.qa?'\n\nAttached: current project snapshot':''),files:item.files??[],snapshot:item.snapshot,legacy:item.attachment})):activeMailFolder==='drafts'&&isDraft()?[{id:'draft',title:mail.devSubject||'Untitled draft',from:'Saved in this game',body:mail.devBody||'',draft:true}]:[];
  const current=threads.find(x=>x.id===activeMailItem)??threads[0];
  for(const item of threads){const b=document.createElement('button'), t=document.createElement('b'), sender=document.createElement('span');b.type='button';b.setAttribute('aria-current',String(item===current));t.textContent=item.title;sender.textContent=item.from;b.append(t,sender);b.onclick=()=>{activeMailItem=item.id;mailPane('reading');mailbox();if(item.draft)openCompose();};inbox.append(b);}
  if(!threads.length){const empty=document.createElement('p');empty.textContent='No '+title.toLowerCase()+' messages yet.';inbox.append(empty);}
@@ -224,7 +232,14 @@ function mailbox(){
    if(ref.preview){const open=document.createElement('button');open.type='button';open.textContent='Open '+ref.name;open.onclick=()=>window.AvighnaWritingApps.viewBundledMail(ref.id);group.append(open);}
    save.type='button';save.textContent='Download '+ref.name;save.onclick=()=>{const copy=window.AvighnaWritingApps.saveBundledMail(ref.id);mail.status=copy?copy.name+(copy.already?' is already in ':' saved to ')+'in-game Downloads.':'Could not save the in-game attachment.';saveMail();mailbox();};group.append(save);readAtt.append(group);
  }
- for(const file of current?.files||[]){const item=document.createElement('p');item.textContent='Sent virtual snapshot: '+file.name;readAtt.append(item);}
+ for(const file of current?.files||[]){
+  if(current.self&&file.format==='pptx'){
+   const row=document.createElement('div'),label=document.createElement('strong'),save=document.createElement('button');
+   row.className='sim-mail-attachment';label.textContent=file.name;save.type='button';save.textContent='Download '+file.name;
+   save.onclick=()=>{const copy=window.AvighnaWritingApps.saveMailPresentation(current.id,file);mail.status=copy?copy.name+'.pptx'+(copy.already?' is already in ':' saved to ')+'in-game Downloads.':'Could not save this presentation to in-game Downloads.';saveMail();mailbox();};
+   row.append(label,save);readAtt.append(row);
+  }else{const item=document.createElement('p');item.textContent=(current.self?'Virtual attachment: ':'Sent virtual snapshot: ')+file.name;readAtt.append(item);}
+ }
  if(current?.snapshot){const btn=document.createElement('button');btn.type='button';btn.textContent='Download tested source snapshot';btn.onclick=()=>saveFile('meridian-qa-'+current.id.slice(0,8)+'.json',JSON.stringify(current.snapshot,null,2),'application/json');readAtt.append(btn);}
  if(current?.fix&&mail.reply?.failures?.length){
   const b=document.createElement('button');b.type='button';b.textContent='Reply with a retest';
@@ -288,7 +303,7 @@ $('devSend').onclick=async()=>{
   record.retest=mail.retest;
  }
  rememberSent(record);
- if(!qaHandoff){mail.status='Sent to '+localRecipients[to]+' inside this simulator.';activeMailFolder='sent';activeMailItem=record.id;mailPane('reading');clearDraft();closeCompose();mailbox();return;}
+ if(!qaHandoff){mail.status=to===selfRecipient?'Delivered to your in-game Inbox.':'Sent to '+localRecipients[to]+' inside this simulator.';activeMailFolder=to===selfRecipient?'inbox':'sent';activeMailItem=record.id;mailPane('reading');clearDraft();closeCompose();mailbox();return;}
  $('devSend').disabled=true;
  try{
   mail.status='Meera is checking your submitted snapshot…';saveMail();mailbox();

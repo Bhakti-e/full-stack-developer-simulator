@@ -72,8 +72,19 @@ window.AvighnaWritingApps=(()=>{
   if(!['docx','html','txt'].includes(file.format))return false;
   const note=file.format==='txt';if(note&&!noteOpen({...file,body:textFromVirtual(file)}))return false;os.launch(note?'notepad':'writer');if(!note)virtualOpen(file);return true;
  }
- function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&(['docx','html','txt','png','pdf'].includes(f.format)||f.kind==='code'&&Object.hasOwn(codeTypes,f.format))).map(f=>({id:f.id,name:fileLabel(f),type:fileType(f)})).sort((a,b)=>a.name.localeCompare(b.name));}
- function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.kind==='code'?file.body:file.format==='txt'?textFromVirtual(file):clean(file.body)};}
+ function mailFileList(folder){return virtualFiles().filter(f=>f.folder===folder&&(['docx','html','txt','png','pdf','pptx'].includes(f.format)||f.kind==='code'&&Object.hasOwn(codeTypes,f.format))).map(f=>({id:f.id,name:fileLabel(f),type:fileType(f)})).sort((a,b)=>a.name.localeCompare(b.name));}
+ function mailSnapshot(id){const file=virtualFiles().find(f=>f.id===id);if(!file||file.body.length>160000)return null;return {id:file.id,name:fileLabel(file),format:file.format,resource:file.resource||'',body:file.kind==='code'||file.format==='pptx'?file.body:file.format==='txt'?textFromVirtual(file):clean(file.body)};}
+ function saveMailPresentation(messageId,file){
+  if(typeof messageId!=='string'||!file||file.format!=='pptx'||typeof file.id!=='string'||typeof file.name!=='string'||typeof file.body!=='string'||file.body.length>50000)return null;
+  try{const deck=JSON.parse(file.body);if(!Array.isArray(deck?.slides)||!deck.slides.length)return null;}catch{return null;}
+  const source=messageId+'/'+file.id,files=presentationFiles().filter(f=>f.folder==='Downloads');
+  const prior=files.find(f=>f.mailSource===source);if(prior)return {...prior,already:true};
+  const base=knownName(file.name.replace(/\.pptx$/i,''))||'Meeting slides';let name=base;
+  for(let n=2;files.some(f=>f.name.toLowerCase()===name.toLowerCase());n++)name=base.slice(0,71)+' ('+n+')';
+  const saved={id:crypto.randomUUID(),kind:'presentation',format:'pptx',folder:'Downloads',name,body:file.body,mailSource:source};
+  if(!writeVirtual(saved))return null;
+  refreshExplorer();refreshDesktopFiles();return saved;
+ }
  function saveBundledMail(id){
    const item=Object.hasOwn(bundledMail,id)?bundledMail[id]:null;if(!item)return null;
    const active=virtualFiles().filter(f=>f.folder==='Downloads');const before=active.find(f=>f.mailSource===id&&f.body===item.body&&f.resource===item.resource);if(before)return {name:fileLabel(before),id:before.id,already:true};
@@ -513,5 +524,5 @@ window.AvighnaWritingApps=(()=>{
    if(!writeVirtual(file))return null;
    refreshExplorer();refreshDesktopFiles();return file;
  }
- return {presentationFiles,savePresentation,openSrs,requestWriterClose:done=>requestWriterClose(done),codeList,codeRead,codeEntry,codeWrite,mailFileList,mailSnapshot,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
+ return {presentationFiles,savePresentation,openSrs,requestWriterClose:done=>requestWriterClose(done),codeList,codeRead,codeEntry,codeWrite,mailFileList,mailSnapshot,saveMailPresentation,saveBundledMail,viewBundledMail,refreshExplorer,refreshDesktopFiles,refreshRecycle,recycleFromDesktop:id=>recycle(id,true),mount(){writer();notepad();docs();recycleControls();refreshExplorer();refreshRecycle();q('devWriterBackToDraft').onclick=()=>{q('devWriterImported').hidden=true;q('devWriterDraft').hidden=false;q('devWriterEdit').focus();};}};
 })();
