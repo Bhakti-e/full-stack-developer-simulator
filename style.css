@@ -606,3 +606,8 @@
 #nishaCoaching:not([hidden]){margin:8px 0;padding:10px;border:1px solid #8ec5bf65;border-radius:8px}
 #nishaCoaching label{display:block;margin-bottom:5px}
 #nishaCoaching select{min-height:40px;max-width:100%}
+
+#devNoteTabs .dev-note-tab{display:flex;align-items:center;flex:none;border-radius:5px 5px 0 0}
+#devNotePanel #devNoteTabs .dev-note-tab-close{min-width:34px;padding:4px 7px;font-size:1rem;line-height:1}
+#devNoteTabs .dev-note-tab:has([aria-pressed=true]){background:var(--note-active)}
+#devRecycleEmpty{margin:0 0 .6rem}
