@@ -13,7 +13,7 @@ export function mountDockerDesktop(root,{getState,command,openLab,openPreview,su
  };
  let current='containers', picked=null, detailsTab='logs', busy=false, destroyed=false, searchText='', onlyRunning=false;
  const shell=block('div','dock-console'), top=block('header','dock-top'), mark=block('span','dock-whale'), title=el('strong','Docker Desktop · Practice'), badge=el('span','ENGINE SIMULATION','dock-badge');
- mark.innerHTML=dockerWhaleSVG;top.append(mark,title,badge);
+ mark.innerHTML=dockerWhaleSVG;top.append(mark,title,badge,el('span','AVIGHNA','dock-owner'));
  const footer=el('footer','Local training engine ready · no host services','dock-footer');
  const body=block('div','dock-body'), sidebar=block('nav','dock-side'), workspace=block('section','dock-workspace');
  sidebar.setAttribute('aria-label','Docker views');

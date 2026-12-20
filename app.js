@@ -5,7 +5,7 @@ import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=language1';
 import {localPage} from './editor-preview.js?v=prototype1';
 import {mountDevOps} from './devops.js?v=volumes2';
-import {mountDockerDesktop} from './docker-practice.js?v=volumes2';
+import {mountDockerDesktop} from './docker-practice.js?v=brand1';
 import {mountDatabase} from './database-workspace.js?v=1';
 import {schemaStarter,backendStarter,frontStarter,requirements,assignedScore} from './scenario.js?v=sprint2';import {runAPI,score} from './qa.js';
 const $=id=>document.getElementById(id), key='avighna-full-stack-v2';const fields=['notes','prNotes','architecture','frontend','backend','database','deployment','frontendCode','backendCode','schemaCode'];let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{};let qa=saved.qa||[],uat=saved.uat||[],busy=false,active='inbox',history=Array.isArray(saved.history)?saved.history:[];const defaults={frontendCode:frontStarter,backendCode:backendStarter,schemaCode:schemaStarter};for(const f of fields){if(saved[f]!==undefined||defaults[f]!==undefined)$(f).value=saved[f]??defaults[f];$(f).addEventListener('input',()=>{if(['frontendCode','backendCode','schemaCode','frontend','backend','database','deployment'].includes(f)){qa=[];uat=[];render();}store();stack();})}

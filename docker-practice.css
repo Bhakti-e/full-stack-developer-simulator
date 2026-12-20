@@ -58,3 +58,7 @@
 @media(max-width:640px){.dock-console .dock-top{padding:8px}.dock-console .dock-top strong{font-size:14px}}
 .dock-console .dock-heading,.dock-console .dock-top{height:auto;max-height:none}
 .dock-console .dock-heading{background:transparent;border:0;padding:0;overflow:visible}
+
+.dock-owner{margin-left:auto;color:#e0e8f8;font:750 10px/1.2 system-ui;letter-spacing:.14em;white-space:nowrap}
+.dock-top .dock-badge{margin-left:0}
+@media(max-width:460px){.dock-top .dock-badge{display:none}.dock-owner{letter-spacing:.09em}}
