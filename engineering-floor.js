@@ -14,6 +14,7 @@ window.AvighnaEngineeringDesign=(()=>{
  }
  function decorate(T,scene){
    const {green,navy,slate,oak,cloth,white,sky}=colors;
+   window.AvighnaWorkspace?.engrave(T,scene,false);
    const mats=new Map(), geoms=new Map();
    function material(color){if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.74}));return mats.get(color);}
    function box(w,h,d,x,y,z,color,parent=scene){
