@@ -25,7 +25,7 @@ window.AvighnaWorkspace=(()=>{
     mesh.renderOrder=order;mesh.name=name;scene.add(mesh);
    }
    for(const z of [-4,0,4])for(const x of [-5,1,5]){
-    add('AVIGHNA desk outline',deskGeometry,deskLine,x+.80,analyst?.913:.891,z+.38,-Math.PI/2);
+    add('AVIGHNA desk outline',deskGeometry,deskLine,x+.42,analyst?.913:.891,z+.46,-Math.PI/2);
     add('AVIGHNA chair outline',chairGeometry,chairLine,x,.96,z+1.326);
     add('AVIGHNA chair outline',chairGeometry,chairLine,x,.96,z+1.214,0,Math.PI);
     for(const dx of [-.55,.55]){
