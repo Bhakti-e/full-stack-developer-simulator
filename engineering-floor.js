@@ -99,9 +99,10 @@ window.AvighnaEngineeringDesign=(()=>{
   {id:'kabir',x:5,z:5,name:'Kabir',role:'DevOps',line:'I own deployment, so you don’t need to touch it for these tickets. If you’re curious, visit my optional Docker lab. It’s a safe simulation, not a real container.'}
  ];
  let nearest=null;
- function updateNearby(x,z){
-   const next=coworkers.reduce((a,b)=>Math.hypot(x-b.x,z-b.z)<Math.hypot(x-a.x,z-a.z)?b:a);
-   const active=Math.hypot(x-next.x,z-next.z)<=2.25?next:null;
+ function updateNearby(x,z,actors){
+   const distance=person=>{const p=actors?.get(person.id)?.position||person;return Math.hypot(x-p.x,z-p.z);};
+   const next=coworkers.reduce((a,b)=>distance(b)<distance(a)?b:a);
+   const active=distance(next)<=2.25?next:null;
    if(active===nearest)return;nearest=active;
    const button=document.getElementById('devOfficeSpeak');
    if(button){button.disabled=!nearest;button.textContent=nearest?'Talk to '+nearest.name+' [F]':'Talk to teammate [F]';}
