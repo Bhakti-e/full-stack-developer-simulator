@@ -23,8 +23,7 @@ window.AvighnaPowerPoint=(()=>{
  }
  function render(){
   const s=deck.slides[index],p=$('slidePreview');p.dataset.slideLayout=s.layout;
-  for(const [id,value] of [['slideTitle',s.title],['slideNotes',s.body],['slideLayout',s.layout]]){const e=$(id);if(e!==document.activeElement)e.value=value;}
-  for(const [id,value] of [['dapCanvasTitle',s.title],['dapCanvasBody',s.body]]){const e=$(id);if(e!==document.activeElement&&e.textContent!==value)e.textContent=value;}
+  for(const [id,value] of [['slideTitle',s.title],['slideNotes',s.body],['slideLayout',s.layout]]){const e=$(id);if(e.value!==value)e.value=value;}
   $('dapSlideKicker').textContent=layouts[s.layout];$('dapName').textContent=deck.title;
   $('dapCount').value='Slide '+(index+1)+' of '+deck.slides.length;
   for(const id of ['dapAdd','dapInsert','dapDuplicate'])$(id).disabled=deck.slides.length===20;
@@ -34,8 +33,19 @@ window.AvighnaPowerPoint=(()=>{
   }));
   for(const b of panel.querySelectorAll('[data-ppt-layout]'))b.setAttribute('aria-pressed',String(b.dataset.pptLayout===s.layout));
  }
- function edit(key,value){deck.slides[index][key]=key==='layout'?layout(value):text(value,key==='title'?100:1400);render();persist();}
- function add(duplicate){if(deck.slides.length===20)return;deck.slides.splice(index+1,0,duplicate?clean(deck.slides[index]):slide());index++;render();persist();$('slideTitle').focus();}
+ const selectedThumb=()=>panel.querySelector('.dap-thumbs [aria-current="page"]');
+ function edit(key,value){
+  const s=deck.slides[index];
+  s[key]=key==='layout'?layout(value):text(value,key==='title'?100:1400);
+  if(key==='layout')render();
+  else if(key==='title'){
+   const b=selectedThumb();
+   b.setAttribute('aria-label','Slide '+(index+1)+': '+(s.title||'Untitled'));
+   b.lastElementChild.textContent=s.title||'Untitled slide';
+  }
+  persist();
+ }
+ function add(duplicate){if(deck.slides.length===20)return;deck.slides.splice(index+1,0,duplicate?clean(deck.slides[index]):slide());index++;render();persist();selectedThumb()?.scrollIntoView({block:'nearest',inline:'nearest'});$('slideTitle').focus({preventScroll:true});}
  function move(delta){const to=index+delta;if(to<0||to>=deck.slides.length)return;[deck.slides[index],deck.slides[to]]=[deck.slides[to],deck.slides[index]];index=to;render();persist();}
  function fileMenu(saveAs=false){
   const host=$('dapRecent');host.replaceChildren(...store().presentationFiles().map(f=>button(f.name+'.pptx · '+f.folder,()=>openFromFile(f.id))));
@@ -60,11 +70,6 @@ window.AvighnaPowerPoint=(()=>{
   const t=$('devPowerPointTemplate');t.replaceWith(t.content);panel=$('devPowerPoint');
   try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved){deck=sanitize(saved.deck);fileId=text(saved.fileId,80);index=Math.min(Math.max(0,Number(saved.index)||0),deck.slides.length-1);}}catch{}
   for(const [id,key] of [['slideTitle','title'],['slideNotes','body'],['slideLayout','layout']])$(id).oninput=e=>edit(key,e.target.value);
-  for(const [id,key] of [['dapCanvasTitle','title'],['dapCanvasBody','body']]){
-   $(id).oninput=e=>edit(key,e.target.innerText);$(id).ondrop=e=>e.preventDefault();
-   $(id).onkeydown=e=>{if(key==='title'&&e.key==='Enter')e.preventDefault();};
-  }
-  for(const id of ['slidePreviewEvidence','slidePreviewAction'])$(id).hidden=true;
   for(const b of panel.querySelectorAll('[data-ppt-tab]'))b.onclick=()=>{
    for(const tab of panel.querySelectorAll('[data-ppt-tab]'))tab.setAttribute('aria-pressed',String(tab===b));
    for(const pane of panel.querySelectorAll('[data-ppt-pane]'))pane.hidden=pane.dataset.pptPane!==b.dataset.pptTab;
