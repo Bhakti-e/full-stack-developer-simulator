@@ -50,9 +50,13 @@ window.AvighnaEngineeringDesign=(()=>{
      box(.20,.08,.12,x+.98,.933,z+.24,navy);
      const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(x-.55,1.23,z-.194);scene.add(screen);
    }
-   // Mark the player's workstation without taking over navigation.
-   box(.49,.015,.19,1.78,.916,4.34,0xf2dda1);
-   board(T,scene,1.72,1.24,3.523,.60,.32,(c,w,h)=>{c.fillStyle='#133830';c.fillRect(0,0,w,h);ink(c,'YOUR DESK',45,130,86,'#e3fff5','800');ink(c,'JUNIOR DEVELOPER',45,210,43,'#95d7c3');});
+   // Put the player's identifier on the desk rather than floating above the monitor.
+   box(.49,.036,.18,1.78,.91,4.34,0x6e5541);
+   const deskPlate=board(T,scene,1.78,.985,4.40,.44,.145,(c,w,h)=>{
+    c.fillStyle='#283d35';c.fillRect(0,0,w,h);ink(c,'YOUR DESK',45,124,83,'#ebf2df','800');ink(c,'JUNIOR DEVELOPER',45,230,45,'#bcd7c8');
+   });
+   deskPlate.name='Player desk plaque face';
+   box(.475,.148,.044,1.78,.982,4.36,0x6e5541).name='Player desk plaque backing';
    if(!window.AvighnaOfficeLayout){
    // Meeting-room glass, door trim and wall panels make the floor look like a real shared space.
    for(const x of [-7.25,-6.2,-5.15,-4.1]){
