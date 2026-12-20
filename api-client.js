@@ -18,82 +18,116 @@ const contract=[
  ['unknown','Handle missing ticket','An ID that does not exist should return a JSON error, not create a record.']
 ];
 const statusNames={200:'OK',201:'Created',400:'Bad Request',404:'Not Found',405:'Method Not Allowed',500:'Internal Server Error'};
-export function mountApiClient(root,{start,readSource}){
+export function mountApiClient(root,{start,readSource,switchTo}){
  const $=id=>root.querySelector('#ac-'+id);
- const {method,path,body}=Object.fromEntries(['method','path','body'].map(k=>[k,$(k)]));
- const history=[];
- let contractReturn=null;
- let runner=null, snapshot=null, active=false, expected=null, exampleDraft=null, latestId=null;
- const stale=()=>!!snapshot&&Object.keys(snapshot).some(k=>snapshot[k]!==readSource()[k]);
- const access=()=>{$('sync').textContent=stale()?'Backend changed. Reload it before sending to start a fresh practice database.':'Uses your current backend with its own temporary SQLite database.';};
- const setBusy=value=>{active=value;for(const el of root.querySelectorAll('button,select,input,textarea'))el.disabled=value;};
- const writeMode=()=>{$('payload').hidden=method.value==='GET';};
+ const method=$('method'),path=$('path'),body=$('body'),expected=$('expected');
+ const history=[], storageKey='avighna-meridian-api-collection';
+ const local=p=>/^\/api\/[a-z0-9/_-]*(?:\?[^#\s\\]*)?$/i.test(p);
+ const permitted=['GET','POST','PATCH'];
+ let collection=[];
+ try{collection=JSON.parse(localStorage.getItem(storageKey)||'[]').filter(x=>x&&permitted.includes(x.m)&&typeof x.p==='string'&&local(x.p)&&typeof x.raw==='string'&&x.raw.length<=12000).slice(0,20);}catch{}
+ let runner=null,snapshot=null,active=false,latestId=null;
  const format=value=>value===undefined?'':JSON.stringify(value,null,2);
- function fill(m,p,json){
-  method.value=m;path.value=p;body.value=format(json);writeMode();
+ const stale=()=>!!snapshot&&Object.keys(snapshot).some(k=>snapshot[k]!==readSource()[k]);
+ const access=()=>{$('sync').textContent=stale()?'Backend changed. Reload it before sending to start a fresh practice database.':'Both apps share a temporary Meridian SQLite database. Only local training paths are allowed.';};
+ const writeMode=()=>{$('payload').hidden=method.value==='GET';};
+ const fill=({m,p,raw,code})=>{method.value=m;path.value=p;body.value=raw;expected.value=code??'';writeMode();};
+ const make=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value??''});
+ const button=(label,run)=>Object.assign(make('button',label),{type:'button',onclick:run});
+ const message=(status,target,label,value,kind='')=>{status.textContent=label;status.dataset.kind=kind;target.textContent=value;};
+ function sampleFor(key){
+  const [m,p,json,code]=examples[key];return {m,p:key==='resolve'&&latestId!==null?'/api/tickets/'+latestId:p,raw:format(json),code};
  }
- function result(label,message,kind=''){
-  $('status').textContent=label;$('status').dataset.kind=kind;$('result').textContent=message;
+ function remember(entry,label){
+  history.unshift({...entry,label});if(history.length>10)history.pop();
+  $('history').replaceChildren(...history.map(row=>{
+   const li=make('li');li.append(button(row.m+' '+row.p+' · '+row.label,()=>{fill(row);$('example').value='';path.focus();}));return li;
+  }));
  }
- function remember(m,p,json,label){
-  history.unshift({m,p,json,label});if(history.length>10)history.pop();
-  const list=$('history');list.replaceChildren();
-  for(const item of history){
-   const button=document.createElement('button');button.type='button';button.textContent=item.m+' '+item.p+' · '+item.label;
-   button.onclick=()=>{$('example').value='';expected=null;fill(item.m,item.p,item.json);path.focus();};
-   const li=document.createElement('li');li.append(button);list.append(li);
-  }
+ function drawCollection(){
+  $('collection').replaceChildren(...collection.map((row,i)=>{
+   const li=make('li'),load=button(row.m+' '+row.p+(row.code?' · expect '+row.code:''),()=>{fill(row);$('example').value='';path.focus();});
+   const remove=button('Remove',()=>saveCollection(collection.filter((_,j)=>j!==i),'Request removed.'));
+   remove.setAttribute('aria-label','Remove '+row.m+' '+row.p);li.append(load,remove);return li;
+  }));
  }
- function loadExample(key){
-  expected=null;exampleDraft=null;
-  if(!Object.hasOwn(examples,key))return;
-  $('example').value=key;
-  const [m,p,json,code]=examples[key];fill(m,key==='resolve'&&latestId!==null?'/api/tickets/'+latestId:p,json);
-  expected=code;exampleDraft=[method.value,path.value,body.value];
+ function saveCollection(next,notice){
+  try{localStorage.setItem(storageKey,JSON.stringify(next));collection=next;drawCollection();$('collection-status').textContent=notice;}
+  catch{$('collection-status').textContent='Storage unavailable. Request was not saved.';}
  }
- $('example').onchange=()=>loadExample($('example').value);
- for(const [key,title,description] of contract){
-  const [m,p,json,code]=examples[key],card=document.createElement('details');
-  const label=document.createElement('summary'), route=document.createElement('code'), note=document.createElement('p'), expect=document.createElement('p'), tryIt=document.createElement('button');
-  route.textContent=m+' '+(key==='resolve'?'/api/tickets/{id}':p);
-  label.append(route,document.createTextNode(' · '+title));note.textContent=description;
-  expect.textContent='Expected: '+code+' '+statusNames[code];
-  tryIt.type='button';tryIt.textContent='Load '+title+' request';
-  tryIt.onclick=()=>{contractReturn=tryIt;loadExample(key);path.focus();};
-  card.append(label,note,expect);
-  if(json!==undefined){const snippet=document.createElement('pre');snippet.textContent=format(json);card.append(snippet);}
-  card.append(tryIt);$('endpoints').append(card);
+ function requestFromForm(){
+  return {m:method.value,p:path.value.trim(),raw:method.value==='GET'?'':body.value,code:expected.value===''?null:Number(expected.value)};
  }
- $('back-to-contract').onclick=()=>{const element=contractReturn??$('contract');if(element=== $('contract'))element.open=true;(contractReturn??element.querySelector('summary')).focus();};
-
- method.onchange=writeMode;
- $('reload').onclick=()=>{
+ async function execute({m,p,raw,code},out,pre,trigger,fromPostman=false){
   if(active)return;
-  runner?.stop();runner=null;snapshot=null;latestId=null;
-  result('Practice database cleared','Send a request to start a fresh session with your current backend.');access();
- };
- $('form').onsubmit=async e=>{
-  e.preventDefault();if(active)return;
-  const m=method.value,p=path.value.trim();let json;
-  if(!/^\/api\/[a-z0-9/_-]*(?:\?[^#\s\\]*)?$/i.test(p))return result('Request not sent','Use a local path such as /api/tickets. This client cannot call external URLs.','error');
-  if(m!=='GET'){try{json=JSON.parse(body.value);}catch{return result('Request not sent','Enter valid JSON in the request body.','error');}}
-  if(stale()){access();return result('Request not sent','Reload backend to use your edits and reset the practice database.','error');}
-  const target=exampleDraft?.every((value,i)=>value===[m,p,body.value][i])?expected:null;
-  setBusy(true);result('Sending…','');
+  if(!permitted.includes(m)||!local(p))return message(out,pre,'Request not sent','Use a local path such as /api/tickets. No external URLs are allowed.','error');
+  let json;
+  if(m!=='GET'){try{json=JSON.parse(raw);}catch{return message(out,pre,'Request not sent','Enter valid JSON in the request body.','error');}}
+  if(stale()){access();return message(out,pre,'Request not sent','Reload the backend from Postman to use your edits.','error');}
+  active=true;trigger.disabled=true;$('reload').disabled=true;
+  message(out,pre,'Sending…','');
   try{
    if(!runner){snapshot=readSource();runner=start();await runner.init(snapshot);}
-   const t=performance.now();
-   const {status,body:response}=await runner.request(m,p,json);
+   const t=performance.now(),{status,body:response}=await runner.request(m,p,json);
    if(m==='POST'&&status===201&&Number.isInteger(response?.id))latestId=response.id;
-   const label=status+(statusNames[status]?' '+statusNames[status]:'');
-   result(label+' · '+Math.round(performance.now()-t)+' ms',format(response),status<400?'ok':'error');
-   if(target!==null)$('status').textContent+=' · '+(status===target?'Expected status':'Expected '+target+'; got '+status);
-   remember(m,p,json,label);
+   const label=status+(statusNames[status]?' '+statusNames[status]:''), matched=code!=null&&status===code;
+   const verdict=code==null?'':(matched?' · Test passed':' · Test failed (expected '+code+')');
+   message(out,pre,label+' · '+Math.round(performance.now()-t)+' ms'+verdict,format(response),code!=null?(matched?'ok':'error'):(status<400?'ok':'error'));
+   if(fromPostman)remember({m,p,raw,code},label);
   }catch(error){
    runner?.stop();runner=null;snapshot=null;latestId=null;
-   result('Backend error',String(error.message||error),'error');remember(m,p,json,'Backend error');
-  }finally{setBusy(false);access();}
+   message(out,pre,'Backend error',String(error.message||error),'error');
+  }finally{active=false;trigger.disabled=false;$('reload').disabled=false;access();}
+ }
+ $('example').onchange=()=>{const key=$('example').value;if(Object.hasOwn(examples,key))fill(sampleFor(key));};
+ $('save').onclick=()=>{
+  const row=requestFromForm();
+  if(!$('form').reportValidity())return;
+  if(!local(row.p)){$('collection-status').textContent='Enter a local API path first.';return;}
+  const previous=collection.filter(x=>x.m!==row.m||x.p!==row.p||x.raw!==row.raw);
+  if(previous.length>=20){$('collection-status').textContent='Remove a request first (20 max).';return;}
+  saveCollection([...previous,row],'Request saved to collection.');
  };
- writeMode();access();
- return {show:access};
+ for(const [key,title,description] of contract){
+  const [m,p,json,code]=examples[key],card=make('details');
+  card.dataset.method=m;
+  const label=make('summary'),methodMark=make('b',m),route=make('code',key==='resolve'?'/api/tickets/{id}':p);
+  label.append(methodMark,route,make('span',title));
+  const editor=make('form');editor.hidden=true;
+  const tryIt=button('Try it out',()=>{
+   editor.hidden=!editor.hidden;tryIt.textContent=editor.hidden?'Try it out':'Cancel';tryIt.setAttribute('aria-expanded',String(!editor.hidden));
+   if(!editor.hidden&&idInput&&latestId!==null)idInput.value=latestId;
+  });
+  tryIt.setAttribute('aria-expanded','false');
+  const note=make('p',description),expect=make('p','Documented response: '+code+' '+statusNames[code]);
+  let idInput=null,payload=null;
+  if(key==='resolve'||key==='unknown'){
+   const group=make('label','Ticket ID');idInput=make('input');idInput.type='number';idInput.min='1';idInput.max='999999999';idInput.required=true;idInput.value=key==='resolve'?'1':'999999';group.append(idInput);editor.append(group);
+  }
+  if(json!==undefined){
+   const group=make('label','JSON request body');payload=make('textarea');payload.maxLength=12000;payload.rows=4;payload.value=format(json);group.append(payload);editor.append(group);
+  }
+  const run=make('button','Execute');run.type='submit';run.className='ac-send';const status=make('output'),pre=make('pre','The local response will appear here.');
+  status.setAttribute('aria-live','polite');
+  editor.append(run,status,pre);
+  editor.onsubmit=e=>{e.preventDefault();execute({m,p:idInput?'/api/tickets/'+idInput.value:p,raw:payload?.value??'',code:null},status,pre,run);};
+  card.append(label,note,expect,tryIt,editor);$('endpoints').append(card);
+ }
+ function show(mode='postman'){
+  const swagger=mode==='swagger';root.dataset.apiMode=mode;
+  root.setAttribute('aria-label',swagger?'Swagger UI practice':'Postman practice');
+  $('heading').textContent=swagger?'Swagger UI · Practice':'Postman · Practice';
+  $('description').textContent=swagger?'Explore the documented Meridian endpoints and try them against your in-game backend.':'Compose requests, check responses, and save them to your practice collection.';
+  $('postman').hidden=swagger;$('contract').hidden=!swagger;
+  $('to-postman').setAttribute('aria-pressed',String(!swagger));$('to-swagger').setAttribute('aria-pressed',String(swagger));root.scrollTop=0;access();
+ }
+ $('to-postman').onclick=()=>switchTo('apiClient');$('to-swagger').onclick=()=>switchTo('swagger');
+ method.onchange=writeMode;
+ $('reload').onclick=()=>{
+  if(active)return;runner?.stop();runner=null;snapshot=null;latestId=null;
+  message($('status'),$('result'),'Practice database cleared','Send a request to start a fresh session with your current backend.');access();
+ };
+ $('form').onsubmit=e=>{e.preventDefault();execute(requestFromForm(),$('status'),$('result'),$('send'),true);};
+ writeMode();access();drawCollection();
+ return {show};
 }

@@ -1,6 +1,6 @@
 import {mountNetwork} from './browser-network.js?v=1';
 import {mountSprintBoard} from './sprint-board.js?v=1';
-import {mountApiClient} from './api-client.js?v=contract1';
+import {mountApiClient} from './api-client.js?v=workspaces2';
 import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=language1';
 import {localPage} from './editor-preview.js?v=prototype1';
@@ -118,11 +118,11 @@ function showTool(which,app=which){
  $('devIllustrator').hidden=which!=='illustrator';
  $('devTeamChat').hidden=which!=='teamChat';
  $('devDatabasePanel').hidden=which!=='database';
- $('devApiClient').hidden=which!=='apiClient';if(which==='apiClient')apiClient.show();
+ const apiOpen=which==='apiClient'||which==='swagger';$('devApiClient').hidden=!apiOpen;if(apiOpen)apiClient.show(which==='swagger'?'swagger':'postman');
  devMail.hidden=which!=='mail';filePanel.hidden=which!=='files';shell.hidden=which!=='workspace';
  shell.style.display=which==='workspace'?'':'none';
 }
-const apiClient=mountApiClient($('devApiClient'),{start:()=>new Runtime(),readSource:()=>({backendCode:$('backendCode').value,schemaCode:$('schemaCode').value})});
+const apiClient=mountApiClient($('devApiClient'),{switchTo:which=>window.AvighnaWorkstation.launch(which),start:()=>new Runtime(),readSource:()=>({backendCode:$('backendCode').value,schemaCode:$('schemaCode').value})});
 const dockerEngine=mountDevOps();
 mountIllustrator();
 function dockerMode(lab){
