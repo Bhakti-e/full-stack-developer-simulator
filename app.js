@@ -180,7 +180,7 @@ function draftView(){
 }
 function openCompose(){if(!mail.signedIn)return;$('devCompose').hidden=false;$('devComposeFeedback').textContent='';draftView();$('devTo').focus();}
 function closeCompose(){if(picker.open)picker.close();$('devCompose').hidden=true;if(!devMail.hidden)$('devMailCompose')?.focus();}
-function clearDraft(){for(const id of ['devTo','devSubject','devBody']){mail[id]='';$(id).value='';}mail.attached=false;$('devAttach').checked=false;mail.draftFiles=[];saveMail();draftView();}
+function clearDraft(){for(const id of ['devTo','devSubject','devBody']){mail[id]='';$(id).value='';}mail.attached=false;delete mail.retest;$('devAttach').checked=false;mail.draftFiles=[];saveMail();draftView();}
 function pickerView(){
  const nav=$('devMailPickerFolders'),files=$('devMailPickerFiles'),status=$('devMailPickerStatus'),add=$('devMailPickerAttach');nav.replaceChildren();files.replaceChildren();
  $('devMailPickerPath').textContent='This game › '+mailFolder;status.textContent='Only files saved in this game are available.';add.disabled=!mailFileId;
@@ -226,6 +226,18 @@ function mailbox(){
  }
  for(const file of current?.files||[]){const item=document.createElement('p');item.textContent='Sent virtual snapshot: '+file.name;readAtt.append(item);}
  if(current?.snapshot){const btn=document.createElement('button');btn.type='button';btn.textContent='Download tested source snapshot';btn.onclick=()=>saveFile('meridian-qa-'+current.id.slice(0,8)+'.json',JSON.stringify(current.snapshot,null,2),'application/json');readAtt.append(btn);}
+ if(current?.fix&&mail.reply?.failures?.length){
+  const b=document.createElement('button');b.type='button';b.textContent='Reply with a retest';
+  b.onclick=()=>{
+   if(isDraft()){mail.status='Finish or discard your existing draft before starting the retest.';saveMail();mailbox();return;}
+   mail.retest={revision:mail.reply.revision,failures:[...mail.reply.failures]};
+   mail.devTo='meera.qa@avighna.test';
+   mail.devSubject='Retest requested · '+mail.retest.failures.join(', ');
+   mail.devBody='Revision '+mail.retest.revision.slice(0,8)+' failed '+mail.retest.failures.join(', ')+'.\n\n';
+   for(const id of ['devTo','devSubject','devBody'])$(id).value=mail[id];
+   mail.attached=$('devAttach').checked=true;saveMail();openCompose();$('devBody').focus();
+  };readAtt.append(b);
+ }
  const sharedLink=current?.body?.match(/(?:^|\s)(avighna:\/\/preview\/meridian\/[a-f0-9]{8})(?:$|\s)/)?.[1];
  if(sharedLink){const b=document.createElement('button');b.type='button';b.textContent='Open simulated preview';b.onclick=()=>{window.AvighnaWorkstation.launch('browser');window.AvighnaWorkstation.openRepoLink(sharedLink);};readAtt.append(b);}
  if(current?.legacy){const item=document.createElement('p');item.textContent='Previous attachment: '+current.legacy;readAtt.append(item);}
@@ -263,6 +275,18 @@ $('devSend').onclick=async()=>{
   record.snapshot=Object.fromEntries(practiceSourceKeys.map(key=>[key,$(key).value]));
   if(JSON.stringify(record.snapshot).length>250000){mail.status='The project snapshot is too large. Keep this training project under 250 KB.';mailbox();return;}
  }
+ if(mail.retest){
+  if(!qaHandoff){mail.status='Retests must go to Meera with the project snapshot attached.';saveMail();mailbox();return;}
+  const previous=sentMessages().find(item=>item.id===mail.retest.revision);
+  if(previous?.snapshot&&practiceSourceKeys.every(key=>previous.snapshot[key]===record.snapshot[key])){
+   mail.status='This is the same code Meera already tested. Fix the issue in VS Code before requesting a retest.';saveMail();mailbox();return;
+  }
+  const intro='Revision '+mail.retest.revision.slice(0,8)+' failed '+mail.retest.failures.join(', ')+'.';
+  if(!body.replace(intro,'').trim()){
+   mail.status='Tell Meera what you changed and what she should recheck.';saveMail();mailbox();return;
+  }
+  record.retest=mail.retest;
+ }
  rememberSent(record);
  if(!qaHandoff){mail.status='Sent to '+localRecipients[to]+' inside this simulator.';activeMailFolder='sent';activeMailItem=record.id;mailPane('reading');clearDraft();closeCompose();mailbox();return;}
  $('devSend').disabled=true;
@@ -271,6 +295,18 @@ $('devSend').onclick=async()=>{
   await runSnapshotQa(record.snapshot,record.id.slice(0,8));
   const failures=qa.filter(q=>!q.pass);
   mail.reply=qa.length===0?{title:'Test run interrupted',message:$('qaStatus').textContent||'The local test runtime did not return results.'}:failures.length?{title:'Changes requested',message:failures.map(q=>q.key+' · '+q.title+': '+q.actual).join('\n')+'\nOpen the project, fix the assigned issue, and send the updated snapshot.'}:{title:'API checks passed',message:'Your submitted snapshot passed all 9 API checks. Team release review is now available.'};
+  if(qa.length){
+   mail.reply.revision=record.id;mail.reply.failures=failures.map(q=>q.key);
+   if(record.retest){
+    const prior=record.retest.failures;
+    const resolved=prior.filter(id=>qa.some(q=>q.key===id&&q.pass));
+    const stillFailing=prior.filter(id=>failures.some(q=>q.key===id));
+    const regressions=failures.filter(q=>!prior.includes(q.key)).map(q=>q.key);
+    const line=(label,ids)=>label+': '+(ids.length?ids.join(', '):'none')+'.';
+    mail.reply.message+='\n\nRetest against revision '+record.retest.revision.slice(0,8)+'.\n'+
+      [line('Fixed on retest',resolved),line('Still failing',stillFailing),line('New failures',regressions)].join('\n');
+   }
+  }
   mail.reply.message+='\n\nTested revision: '+record.id.slice(0,8)+'. See the attached source snapshot in Sent.';
   mail.status='Reply received in Inbox.';activeMailFolder='inbox';activeMailItem='qa';mailPane('reading');clearDraft();closeCompose();
  }catch(err){mail.status='Handoff interrupted: '+err.message;}finally{$('devSend').disabled=false;saveMail();mailbox();}
