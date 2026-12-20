@@ -9,7 +9,7 @@ window.AvighnaFigmaPractice=(()=>{
     const shell=el('section',null,'fd-shell'), top=el('header',null,'fd-top'), side=el('section',null,'fd-sidebar'), layerList=el('div',null,'fd-layers'), canvas=el('div',null,'fd-canvas'), board=el('div',null,'fd-board'), layerControls=el('div',null,'fd-props'), property=el('section',null,'fd-inspector'), tools=el('nav',null,'fd-tools'), title=el('strong'), hint=el('p',null,'fd-status'), dlg=el('dialog',null,'fd-dialog'), recent=el('div',null,'fd-recents'), nameBox=el('input'), modeNav=el('nav',null,'fd-modes');
     modeNav.setAttribute('aria-label','Workspace modes');tools.setAttribute('aria-label','Design tools');layerList.setAttribute('aria-label','Layers');canvas.setAttribute('aria-label','Meridian design canvas');board.setAttribute('aria-label','Design frame');canvas.tabIndex=0;hint.setAttribute('role','status');
     nameBox.type='text';nameBox.maxLength=90;nameBox.setAttribute('aria-label','Design name');
-    let file=model.open(model.sampleId),selected='primary',mode='design',zoom=1,drag=null,dirty=false,screenId='main';
+    let file=model.open(model.sampleId),selected='primary',mode='design',zoom=null,drag=null,dirty=false,screenId='main';
     const screens=()=>[{id:'main',name:file.screenName,layers:file.layers},...file.screens];
     const active=()=>screenId==='main'?file:file.screens.find(x=>x.id===screenId)||file;
     const layers=()=>active().layers;
@@ -29,15 +29,27 @@ window.AvighnaFigmaPractice=(()=>{
     const copyStatus=el('p');copyStatus.setAttribute('role','status');codeDialog.append(copyStatus);
     append(top,el('span','◈','fd-mark'),title,el('span','DESIGN SIMULATION','fd-badge'),openBtn,newBtn,saveBtn,code,preview,exitPreview);
     append(side,el('p','Meridian workspace','fd-overline'),el('h3','Screens'),pages,button('＋ Add screen',()=>{const screen=model.addScreen(file);if(!screen){status('This file supports up to 8 screens.');return;}dirty=true;switchScreen(screen.id);status('Screen added. Rename it in Design.');}),el('h3','Layers'),layerList);
-    const fit=button('Fit canvas',()=>{zoom=1;renderCanvas();}), zoomIn=button('Zoom in',()=>{zoom=Math.min(2,zoom+.25);renderCanvas();}), zoomOut=button('Zoom out',()=>{zoom=Math.max(.5,zoom-.25);renderCanvas();});
-    const zoomText=el('span'), stage=el('div',null,'fd-stage');
+    const steps=[.05,.1,.125,.25,.33,.5,.67,.75,1,1.25,1.5,2,3,4];
+    const zoomText=el('output'), stage=el('div',null,'fd-stage'), zoomBar=el('div',null,'fd-zoom');
+    zoomText.setAttribute('aria-live','polite');zoomBar.setAttribute('aria-label','Canvas zoom');
+    canvas.tabIndex=0;canvas.setAttribute('role','region');
+    function setZoom(next){
+      const current=Number(board.dataset.scale)||1;
+      const x=(canvas.scrollLeft+canvas.clientWidth/2)/current,y=(canvas.scrollTop+canvas.clientHeight/2)/current;
+      zoom=next;renderCanvas();
+      if(next===null){canvas.scrollTo(0,0);return;}
+      canvas.scrollTo(x*zoom-canvas.clientWidth/2,y*zoom-canvas.clientHeight/2);
+    }
+    const fit=button('Fit',()=>setZoom(null)), zoomIn=button('+',()=>setZoom(steps.find(x=>x>(Number(board.dataset.scale)||1)+.001)??4)), zoomOut=button('−',()=>setZoom([...steps].reverse().find(x=>x<(Number(board.dataset.scale)||1)-.001)??.05));
+    fit.setAttribute('aria-label','Fit canvas');zoomIn.setAttribute('aria-label','Zoom in');zoomOut.setAttribute('aria-label','Zoom out');
+    append(zoomBar,zoomOut,zoomText,zoomIn,fit);
     const selectTool=button('↖ Select',()=>{changeMode('design');status('Select a layer on the canvas or in Layers.');});selectTool.className='fd-primary-tool';
     const shapeMenu=el('details',null,'fd-shape-menu'),shapeLabel=el('summary','▭ Shape ▾'),shapeItems=el('div',null,'fd-shape-items');
     for(const [label,type] of [['Rectangle','rect'],['Ellipse','ellipse'],['Line','line'],['Arrow','arrow']])shapeItems.append(button(label,()=>{add(type);shapeMenu.open=false;}));
     append(shapeMenu,shapeLabel,shapeItems);
     const text=button('T Text',()=>add('text')),devTool=button('〈/〉 Inspect',()=>changeMode('inspect'));
-    append(tools,selectTool,shapeMenu,text,devTool,fit,zoomOut,zoomIn,zoomText);
-    const artLabel=el('p','Ticket inbox · design frame','fd-frame-name');append(canvas,artLabel,board);append(stage,canvas,tools);
+    append(tools,selectTool,shapeMenu,text,devTool);
+    const artLabel=el('p','Ticket inbox · design frame','fd-frame-name');append(canvas,artLabel,board);append(stage,zoomBar,canvas,tools);
     append(property,modeNav,layerControls);
     const workspace=append(el('div',null,'fd-workspace'),side,stage,property);
     const dlgHeading=el('h2','Open a design'), close=button('Close',()=>dlg.close());dlg.setAttribute('aria-label','Open a design');
@@ -73,8 +85,8 @@ window.AvighnaFigmaPractice=(()=>{
     search.oninput=drawCards;
     function showEditor(){landing.hidden=true;top.hidden=workspace.hidden=hint.hidden=false;}
     function permit(){return !dirty||confirm('Leave the unsaved design changes?');}
-    function openFile(id){const next=model.open(id);if(!next||(!landing.hidden?false:!permit()))return;showEditor();file=next;selected=file.layers.at(-1)?.id||null;dirty=false;screenId='main';mode='design';zoom=1;if(dlg.open)dlg.close();render();status('Opened '+file.name+'.');}
-    function newFile(){if(landing.hidden&&!permit())return;showEditor();file=model.create();selected=null;dirty=false;screenId='main';zoom=1;mode='design';render();status('Blank design opened. Add a rectangle or text layer.');}
+    function openFile(id){const next=model.open(id);if(!next||(!landing.hidden?false:!permit()))return;showEditor();file=next;selected=file.layers.at(-1)?.id||null;dirty=false;screenId='main';mode='design';zoom=null;if(dlg.open)dlg.close();render();status('Opened '+file.name+'.');}
+    function newFile(){if(landing.hidden&&!permit())return;showEditor();file=model.create();selected=null;dirty=false;screenId='main';zoom=null;mode='design';render();status('Blank design opened. Add a rectangle or text layer.');}
     function save(){if(model.save(file)){dirty=false;renderTitle();status('Saved in this browser.');}else status('Could not save. Up to '+model.maxFiles+' local designs are supported.');}
     function openDialog(){recent.replaceChildren();const files=model.list();if(!files.length)recent.append(el('p','No saved designs yet.'));files.forEach(f=>recent.append(button(f.name,()=>openFile(f.id))));dlg.showModal();}
     function renderTitle(){title.textContent=file.name+(dirty?' •':'');artLabel.textContent=screens().find(x=>x.id===screenId).name+' · '+file.w+' × '+file.h;}
@@ -105,7 +117,7 @@ window.AvighnaFigmaPractice=(()=>{
     }
     function place(n,layer){const scale=Number(board.dataset.scale)||1;Object.assign(n.style,{left:layer.x*scale+'px',top:layer.y*scale+'px',width:layer.w*scale+'px',height:layer.h*scale+'px',borderRadius:layer.type==='ellipse'?'50%':layer.radius*scale+'px'});if(layer.type==='text'){n.style.color=layer.fill;n.style.fontSize=layer.font*scale+'px';n.textContent=layer.text;}else n.style.background=layer.fill;}
     function renderCanvas(){
-      const max=Math.max(240,canvas.clientWidth-28), scale=Math.min(1,max/file.w)*zoom;board.dataset.scale=String(scale);board.style.width=file.w*scale+'px';board.style.height=file.h*scale+'px';zoomText.textContent=Math.round(scale*100)+'%';
+      const scale=zoom??Math.min(1,Math.max(1,canvas.clientWidth-28)/file.w,Math.max(1,canvas.clientHeight-52)/file.h);zoomOut.disabled=scale<=.05;zoomIn.disabled=scale>=4;fit.setAttribute('aria-pressed',String(zoom===null));board.dataset.scale=String(scale);board.style.width=file.w*scale+'px';board.style.height=file.h*scale+'px';zoomText.textContent=Math.round(scale*100)+'%';
       board.replaceChildren();
       for(const layer of layers()){const target=screens().find(x=>x.id===layer.target);
         const live=mode==='preview', n=live&&!target?el('div',layer.type==='text'?layer.text:null):button(layer.type==='text'?layer.text:'',()=>{live?switchScreen(target.id):select(layer.id);});
@@ -154,7 +166,7 @@ window.AvighnaFigmaPractice=(()=>{
     }
     function reorder(by){const i=layers().findIndex(x=>x.id===selected),j=i+by;if(i<0||j<0||j>=layers().length)return;[layers()[i],layers()[j]]=[layers()[j],layers()[i]];dirty=true;render();}
     function render(){shell.classList.toggle('fd-playing',mode==='preview');code.hidden=preview.hidden=mode==='preview';exitPreview.hidden=mode!=='preview';renderTitle();renderScreens();renderLayers();renderInspector();renderCanvas();}
-    const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(!drag)renderCanvas();}):null;
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(!drag&&zoom===null)renderCanvas();}):null;
     if(observer)observer.observe(canvas);
     shell.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();}});
     render();showLanding('recents');status('Design handoff: select New ticket button in Layers, then switch to Dev Mode to read its dimensions and fill.');

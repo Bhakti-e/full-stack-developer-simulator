@@ -80,3 +80,18 @@
 .fd-prototype-connection{position:absolute;transform:translateY(-50%);max-width:148px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;pointer-events:none;font-size:10px;line-height:16px;font-weight:650;color:#fff;background:#146cb7;padding:1px 5px;border-radius:3px}
 .fd-prototype-connection::before{content:"⟶";font-size:14px;color:#d8eeff}
 .fd-prototype-connection.fd-connect-left::before{content:"⟵";order:2}
+
+/* Keep the zoom and tools outside the scrollable design surface. */
+.fd-shell .fd-stage {min-height:0;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch}
+.fd-shell .fd-canvas {min-height:0;min-width:0;padding:12px;overflow:auto;overscroll-behavior:none;touch-action:pan-x pan-y}
+.fd-shell .fd-canvas:focus-visible {outline:2px solid #71b7ff;outline-offset:-2px}
+.fd-shell .fd-tools {position:static;transform:none;width:auto;max-width:none;border-radius:0;z-index:1}
+.fd-shell .fd-zoom {display:flex;align-items:center;justify-content:flex-end;gap:5px;padding:3px 8px;border-bottom:1px solid #434346;background:#272729}
+.fd-shell .fd-zoom output {min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
+@media(min-width:901px){
+ #devFigmaPractice .fd-workspace{grid-template-rows:minmax(0,1fr)}
+ #devFigmaPractice .fd-stage{overflow:hidden}
+}
+@media(max-width:900px){
+ #devFigmaPractice .fd-stage{grid-template-rows:auto clamp(150px,48dvh,420px) auto}
+}
