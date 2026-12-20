@@ -1,6 +1,6 @@
 import {mountNetwork} from './browser-network.js?v=1';
 import {mountSprintBoard} from './sprint-board.js?v=1';
-import {mountApiClient} from './api-client.js?v=workspaces2';
+import {mountApiClient} from './api-client.js?v=request-builder3';
 import {mountIllustrator} from './illustrator-practice.js?v=1';
 import {mountWorkbench} from './vscode-workbench.js?v=language1';
 import {localPage} from './editor-preview.js?v=prototype1';

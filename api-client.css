@@ -52,3 +52,22 @@
 #devApiClient #ac-endpoints summary code{color:#17233a}
 #devApiClient #ac-endpoints textarea{max-width:740px}
 #devApiClient[data-api-mode=postman] .ac-grid .ac-card{border-top:3px solid #c95927}
+
+/* Postman practice is a request workbench; Swagger keeps the contract layout. */
+#devApiClient[data-api-mode=postman] .ac-workbench{display:grid;grid-template-columns:minmax(180px,235px) minmax(0,1fr);gap:14px;align-items:start}
+#devApiClient .ac-composer{display:grid;gap:12px;min-width:0}
+#devApiClient .ac-request-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#devApiClient .ac-request-head h2{margin:0}
+#devApiClient[data-api-mode=postman] .ac-request{grid-template-columns:auto minmax(0,1fr) auto;align-items:end}
+#devApiClient[data-api-mode=postman] .ac-request label{margin:0}
+#devApiClient .ac-request-tabs{margin:12px 0;border-bottom:1px solid #d2dbeb;display:flex;flex-wrap:wrap;gap:4px}
+#devApiClient .ac-request-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0}
+#devApiClient .ac-request-tabs button[aria-pressed=true]{border-color:#b8471d;font-weight:700}
+#devApiClient .ac-config p{margin:.5rem 0 0;font-size:.85rem}
+#devApiClient .ac-actions p{flex:1;min-width:180px;margin:.4rem 0}
+#devApiClient .ac-workbench #ac-status{padding:.35rem .65rem;border-radius:4px;background:#f3f6fa}
+#devApiClient .ac-sidebar .ac-card{padding:12px}
+@media(max-width:670px){
+ #devApiClient[data-api-mode=postman] .ac-workbench{grid-template-columns:minmax(0,1fr)}
+ #devApiClient .ac-composer{grid-row:1}
+}

@@ -30,8 +30,31 @@ export function mountApiClient(root,{start,readSource,switchTo}){
  const format=value=>value===undefined?'':JSON.stringify(value,null,2);
  const stale=()=>!!snapshot&&Object.keys(snapshot).some(k=>snapshot[k]!==readSource()[k]);
  const access=()=>{$('sync').textContent=stale()?'Backend changed. Reload it before sending to start a fresh practice database.':'Both apps share a temporary Meridian SQLite database. Only local training paths are allowed.';};
- const writeMode=()=>{$('payload').hidden=method.value==='GET';};
- const fill=({m,p,raw,code})=>{method.value=m;path.value=p;body.value=raw;expected.value=code??'';writeMode();};
+ const settings=root.querySelectorAll('[data-ac-pane]');
+ function pane(name){
+  const panels={params:$('params'),body:$('body-pane'),tests:$('tests')};
+  for(const b of settings)b.setAttribute('aria-pressed',String(b.dataset.acPane===name));
+  for(const [key,panel] of Object.entries(panels))panel.hidden=key!==name;
+ }
+ function syncQuery(){
+  const value=path.value.trim(),split=value.indexOf('?');
+  $('query').value=split<0||!local(value)?'':Array.from(new URLSearchParams(value.slice(split+1)),([key,v])=>key+'='+v.replace(/\r?\n/g,' ')).join('\n');
+ }
+ for(const b of settings)b.onclick=()=>pane(b.dataset.acPane);
+ path.addEventListener('input',syncQuery);
+ $('apply').onclick=()=>{
+  const base=path.value.trim().split('?')[0];
+  const rows=$('query').value.split('\n').map(x=>x.trim()).filter(Boolean),pairs=new URLSearchParams();
+  if(!local(base)||rows.some(row=>row.indexOf('=')<1)){
+   $('status').textContent='Use a local API path and enter query parameters as key=value.';return;
+  }
+  for(const row of rows){const i=row.indexOf('=');pairs.append(row.slice(0,i).trim(),row.slice(i+1).trim());}
+  const query=pairs.toString(),next=base+(query?'?'+query:'');
+  if(next.length>500){$('status').textContent='The request path is too long.';return;}
+  path.value=next;$('status').textContent='Query parameters added to the request path.';
+ };
+ const writeMode=()=>{$('payload').hidden=method.value==='GET';$('no-body').hidden=method.value!=='GET';};
+ const fill=({m,p,raw,code})=>{method.value=m;path.value=p;body.value=raw;expected.value=code??'';writeMode();syncQuery();pane(m==='GET'?'params':'body');};
  const make=(tag,value)=>Object.assign(document.createElement(tag),{textContent:value??''});
  const button=(label,run)=>Object.assign(make('button',label),{type:'button',onclick:run});
  const message=(status,target,label,value,kind='')=>{status.textContent=label;status.dataset.kind=kind;target.textContent=value;};
